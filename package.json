@@ -1,0 +1,23 @@
+{
+  "name": "teachers-saas-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Teachers-SaaS Monorepo Platform",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "install:all": "npm --prefix backend install && npm --prefix teachers-saas install && npm --prefix teachers-saas-dashboard install",
+    "docker:up": "docker compose up -d db minio",
+    "docker:down": "docker compose down",
+    "docker:fresh": "docker compose down -v && docker compose up -d db minio",
+    "docker:logs": "docker compose logs -f",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix teachers-saas run dev -- -p 3002",
+    "dev:dashboard": "npm --prefix teachers-saas-dashboard run dev -- -p 3003",
+    "test": "node test_endpoints/run-all.js",
+    "db:push": "npm --prefix backend run db:push",
+    "db:seed": "npm --prefix backend run db:seed",
+    "dev:token": "npm --prefix backend run dev:token",
+    "db:studio": "npm --prefix backend run db:studio",
+    "build:all": "npm --prefix teachers-saas run build && npm --prefix teachers-saas-dashboard run build"
+  }
+}

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دليل المسوّق — منصة المدرس الخاصة</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #1d2433; font-size: 10.5pt; line-height: 1.7; margin: 0; }
+  h1 { font-size: 24pt; margin: 0 0 6px; color: #0f3d5e; }
+  h2 { font-size: 15pt; color: #0f3d5e; border-bottom: 2px solid #0f3d5e; padding-bottom: 4px; margin: 22px 0 10px; }
+  h3 { font-size: 12pt; color: #1f5f8b; margin: 14px 0 6px; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  p { margin: 4px 0 8px; }
+  ul { margin: 4px 0 8px; padding-right: 20px; }
+  li { margin-bottom: 3px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #c9d3df; padding: 5px 7px; text-align: right; vertical-align: top; }
+  th { background: #0f3d5e; color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #f4f7fa; }
+  td.num, th.num { text-align: left; direction: ltr; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tr.total td { font-weight: 700; background: #e3eef7 !important; }
+  tr.ours td { background: #fff6e0 !important; font-weight: 600; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .cover .brand { font-size: 40pt; font-weight: 800; color: #0f3d5e; }
+  .cover .sub { font-size: 15pt; color: #44546a; margin-top: 4px; }
+  .cover .meta { margin-top: 36px; color: #44546a; font-size: 10.5pt; }
+  .cover .bar { width: 90px; height: 6px; background: #e0a526; margin: 18px 0; }
+  .page { page-break-before: always; }
+  .box { border: 1px solid #c9d3df; border-radius: 6px; padding: 10px 14px; margin: 10px 0; page-break-inside: avoid; }
+  .tip { border-color: #1f5f8b; background: #eaf2fb; }
+  .good { border-color: #3c8d5a; background: #eef8f1; }
+  .warn { border-color: #e0a526; background: #fff8e6; }
+  .swot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .swot .q { border-radius: 6px; padding: 8px 12px; page-break-inside: avoid; }
+  .swot .q h3 { margin-top: 2px; }
+  .s { background: #eef8f1; border: 1px solid #3c8d5a; }
+  .w { background: #fdeeee; border: 1px solid #c0504d; }
+  .o { background: #eaf2fb; border: 1px solid #1f5f8b; }
+  .t { background: #fff8e6; border: 1px solid #e0a526; }
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+  .plan { border: 1px solid #c9d3df; border-radius: 8px; padding: 12px; text-align: center; page-break-inside: avoid; }
+  .plan.mid { border: 2px solid #e0a526; }
+  .plan .name { font-weight: 700; color: #1f5f8b; font-size: 12pt; }
+  .plan .price { font-size: 22pt; font-weight: 800; color: #0f3d5e; margin: 4px 0; }
+  .plan .cap { color: #44546a; }
+  .plan .per { font-size: 9pt; color: #5a6678; margin-top: 4px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .kpi { border: 1px solid #c9d3df; border-radius: 6px; padding: 8px; text-align: center; }
+  .kpi .v { font-size: 15pt; font-weight: 800; color: #0f3d5e; direction: ltr; }
+  .kpi .l { font-size: 8.5pt; color: #44546a; }
+  .small { font-size: 8.5pt; color: #5a6678; }
+  .soon { display: inline-block; font-size: 8pt; background: #e0a526; color: #fff; border-radius: 4px; padding: 0 6px; margin-right: 4px; }
+  .q-a dt { font-weight: 700; color: #0f3d5e; margin-top: 8px; }
+  .q-a dd { margin: 2px 0 6px 0; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">منصة المدرس الخاصة</div>
+  <div class="bar"></div>
+  <div class="sub">دليل المسوّق: المنتج، والباقات، والمنافسين، ودراسة الجدوى للمدرس</div>
+  <div class="meta">
+    ديسمبر 2026<br>
+    للاستخدام الداخلي لفريق التسويق. الأرقام في دراسة الجدوى أمثلة توضيحية مبنية على افتراضات مذكورة جنبها.
+  </div>
+  <ol style="margin-top:30px">
+    <li>المنصة في سطرين</li>
+    <li>المميزات</li>
+    <li>الباقات</li>
+    <li>تحليل SWOT</li>
+    <li>دراسة المنافسين</li>
+    <li>ليه المدرس يختارنا؟</li>
+    <li>دراسة جدوى للمدرس (200 / 500 / 1,500 طالب)</li>
+    <li>الرد على اعتراضات المدرس</li>
+    <li>إزاي تعرض المنصة على مدرس</li>
+  </ol>
+</section>
+
+<section>
+  <h2>1. المنصة في سطرين</h2>
+  <p>منصة بتدي كل مدرس <b>موقع تعليمي باسمه</b>. يرفع عليه دروسه وملفاته، ويعمل واجبات وامتحانات بتتصحح لوحدها، ويتابع كل طالب بالدرجات والإحصائيات. كل ده من غير ورق ولا جروبات واتساب ولا مساعدين بيصححوا بالساعات.</p>
+  <div class="box good">
+    <b>الرسالة الأساسية للمدرس:</b> "وفّر وقتك وفلوس الطباعة والتصحيح، واعرف مستوى كل طالب، بموقع باسمك بيشتغل 24 ساعة."
+  </div>
+
+  <h3>المدرس المناسب لينا</h3>
+  <ul>
+    <li>مدرس عنده من 100 لـ1,500 طالب أو أكتر، وخصوصًا إعدادي وثانوي.</li>
+    <li>بيدي واجبات وامتحانات كتير وتعبان من الطباعة والتصحيح.</li>
+    <li>عنده مساعدين أو سكرتارية بيصححوا وبيتابعوا الطلاب.</li>
+    <li>عايز يوسّع أونلاين لطلاب من بره منطقته.</li>
+    <li>عايز صورة احترافية قدام الطلاب وأولياء الأمور.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2>2. المميزات</h2>
+  <table>
+    <tr><th style="width:28%">المجال</th><th>إيه اللي المدرس بياخده</th></tr>
+    <tr><td>موقع باسم المدرس</td><td>موقع خاص بالمدرس، الطلاب بيدخلوه برقم الموبايل، وبيشتغل على الموبايل والكمبيوتر، بالعربي والإنجليزي، وفيه وضع ليلي.</td></tr>
+    <tr><td>الكورسات والدروس</td><td>كورسات حسب المرحلة الدراسية. كل درس فيه أقسام، وملفات PDF وملفات لحد 20 ميجا، وفيديوهات. المدرس يقدر يخفي أو يظهر أي درس في أي وقت.</td></tr>
+    <tr><td>حماية الفيديو <span class="soon">قريبًا</span></td><td>حماية الفيديوهات من السرقة.</td></tr>
+    <tr><td>اختبار سريع بعد كل درس</td><td>لحد 3 أسئلة بعد الدرس، الطالب بيراجع بيها فهمه على طول.</td></tr>
+    <tr><td>بنك الأسئلة</td><td>أسئلة اختيار من متعدد، وصح وغلط، ومقالي. المدرس بيكتب السؤال مرة واحدة ويستخدمه في أي واجب أو امتحان، والسنة الجاية كمان.</td></tr>
+    <tr><td>الواجبات</td><td>ميعاد تسليم، والمدرس بيختار يسمح بالتسليم المتأخر ولا لأ، وبيختار الطالب يشوف درجته ولا لأ.</td></tr>
+    <tr><td>الامتحانات</td><td>ميعاد فتح وقفل، وتايمر بالدقايق، وكلمة سر للامتحان، والتحكم في ظهور الدرجات.</td></tr>
+    <tr><td>التصحيح</td><td>الاختيار من متعدد والصح والغلط بيتصححوا لوحدهم فورًا. الأسئلة المقالية بتتجمع في قايمة تصحيح، والمدرس بيكتب ملاحظة لكل طالب.</td></tr>
+    <tr><td>إدارة الطلاب</td><td>تسجيل الطلاب في الكورسات، وحظر طالب أو فك حظره، وخروج إجباري من كل الأجهزة، ومتابعة الدروس اللي كل طالب خلصها.</td></tr>
+    <tr><td>الإحصائيات</td><td>لوحة إحصائيات عن الطلاب والواجبات والامتحانات.</td></tr>
+    <tr><td>تقارير بضغطة زرار <span class="soon">قريبًا</span></td><td>زرار بيطلع تقرير جاهز للمدرس عن مستوى الطلاب ونتايجهم.</td></tr>
+  </table>
+  <p class="small">"قريبًا" يعني الميزة تحت التطوير. اتأكد من ميعاد نزولها مع الإدارة قبل ما توعد بيها مدرس.</p>
+</section>
+
+<section class="page">
+  <h2>3. الباقات</h2>
+  <div class="plans">
+    <div class="plan">
+      <div class="name">الأساسية</div>
+      <div class="price">3,500</div>
+      <div class="cap">جنيه / شهر</div>
+      <div class="cap"><b>لحد 200 طالب</b></div>
+      <div class="per">حوالي 17.5 جنيه للطالب</div>
+    </div>
+    <div class="plan mid">
+      <div class="name">المتقدمة</div>
+      <div class="price">7,000</div>
+      <div class="cap">جنيه / شهر</div>
+      <div class="cap"><b>لحد 500 طالب</b></div>
+      <div class="per">حوالي 14 جنيه للطالب</div>
+    </div>
+    <div class="plan">
+      <div class="name">الاحترافية</div>
+      <div class="price">10,000</div>
+      <div class="cap">جنيه / شهر</div>
+      <div class="cap"><b>لحد 1,500 طالب</b></div>
+      <div class="per">حوالي 6.7 جنيه للطالب</div>
+    </div>
+  </div>
+  <p>كل الباقات فيها كل المميزات. الفرق الوحيد هو عدد الطلاب.</p>
+  <div class="box tip">
+    <b>إزاي تختار الباقة للمدرس:</b> اسأله "عندك كام طالب دلوقتي؟ وكام متوقع آخر السنة؟" واختار الباقة اللي تكفي العدد آخر السنة. وكل ما عدد الطلاب يزيد، سعر الطالب الواحد بيقل.
+  </div>
+</section>
+
+<section class="page">
+  <h2>4. تحليل SWOT</h2>
+  <div class="swot">
+    <div class="q s">
+      <h3>نقاط القوة</h3>
+      <ul>
+        <li><b>منظومة تقييم كاملة:</b> بنك أسئلة، وواجبات، وامتحانات بتايمر وكلمة سر ومواعيد، وتصحيح تلقائي ويدوي مع ملاحظات.</li>
+        <li><b>مفيش رسوم لكل طالب</b> جوه الباقة، ولا حد لدقايق المشاهدة.</li>
+        <li><b>دعم مباشر وسريع</b>، وتعديلات حسب احتياج المدرس.</li>
+        <li>حماية الفيديو من السرقة <span class="soon">قريبًا</span>.</li>
+        <li>تقارير بضغطة زرار <span class="soon">قريبًا</span>.</li>
+        <li>واجهة حديثة وسريعة بالعربي والإنجليزي.</li>
+      </ul>
+    </div>
+    <div class="q w">
+      <h3>نقاط الضعف</h3>
+      <ul>
+        <li>سعر الباقات الصغيرة أعلى من بعض المنصات الرخيصة. شوف الرد في القسم 8.</li>
+        <li>مفيش دفع أونلاين للطلاب جوه المنصة حاليًا، والمدرس بيحصّل بطريقته.</li>
+        <li>مفيش تطبيق موبايل منفصل، بس الموقع بيشتغل كويس على الموبايل.</li>
+        <li>مفيش بث مباشر حاليًا.</li>
+        <li>منتج جديد في السوق، ولسه مفيش عدد كبير من آراء المدرسين.</li>
+      </ul>
+    </div>
+    <div class="q o">
+      <h3>الفرص</h3>
+      <ul>
+        <li>مدرسين كتير جدًا في مصر لسه شغالين بالورق وجروبات واتساب وتليجرام.</li>
+        <li>المدرسين بيتجهوا للنظام المختلط (سنتر + منصة) وللطلاب الأونلاين.</li>
+        <li>تغيير المناهج بيخلي المدرس محتاج بنك أسئلة جديد ومنظم.</li>
+        <li>أولياء الأمور عايزين متابعة أكتر لمستوى أولادهم، والتقارير بتخدم ده.</li>
+        <li>السناتر اللي فيها أكتر من مدرس ممكن تشترك لكل مدرسيها.</li>
+      </ul>
+    </div>
+    <div class="q t">
+      <h3>التهديدات</h3>
+      <ul>
+        <li>منافسين بأسعار أقل في الباقات الصغيرة.</li>
+        <li>البديل المجاني (يوتيوب + Google Forms + واتساب) اللي المدرس متعود عليه.</li>
+        <li>المدرس بيقلل مصاريفه في الصيف.</li>
+        <li>المدرس حساس للسعر لو ماشافش التوفير بالأرقام.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box tip"><b>للمسوّق:</b> نقاط الضعف دي هي اعتراضات المدرس المتوقعة. الردود عليها في القسم 8.</div>
+</section>
+
+<section class="page">
+  <h2>5. دراسة المنافسين</h2>
+  <p class="small">الأسعار والمميزات منقولة من مواقع الشركات نفسها في ديسمبر 2026، وممكن تتغير. اتأكد منها قبل ما تقارن قدام مدرس.</p>
+  <table>
+    <tr><th>المنصة</th><th>السعر الشهري</th><th>عدد الطلاب</th><th>حساب على كل طالب زيادة</th><th>نقطة قوتهم</th></tr>
+    <tr><td>Snatr</td><td>999 – 2,999</td><td>100 – 400</td><td>نعم (7 لـ15 جنيه للطالب)</td><td>بث مباشر، ودفع أونلاين، وتطبيق في الباقة الكبيرة</td></tr>
+    <tr><td>منصتنا</td><td>مجاني – 5,600</td><td>50 – 2,500</td><td>حسب دقايق المشاهدة</td><td>باقة مجانية صغيرة، وواتساب لولي الأمر</td></tr>
+    <tr><td>منصات العارف</td><td>499 – 1,999</td><td>500 – غير محدود</td><td>لا</td><td>سعر منخفض، وتطبيق</td></tr>
+    <tr><td>منيسي</td><td>850</td><td>غير محدود</td><td>لا</td><td>سعر ثابت بسيط</td></tr>
+    <tr><td>Web Academy</td><td>25,000 – 50,000 مرة واحدة + استضافة وتحديثات سنوية</td><td>غير محدود</td><td>لا</td><td>تطبيق باسم المدرس</td></tr>
+    <tr><td>البديل المجاني</td><td>0</td><td>—</td><td>—</td><td>المدرس متعود عليه</td></tr>
+  </table>
+
+  <h3>مقارنة عند نفس عدد الطلاب (جنيه / شهر)</h3>
+  <table>
+    <tr><th>عدد الطلاب</th><th class="num">باقاتنا</th><th class="num">Snatr</th><th class="num">منصتنا (Manasatna)</th><th class="num">العارف</th></tr>
+    <tr><td>200</td><td class="num">3,500</td><td class="num">1,999</td><td class="num">2,149</td><td class="num">499</td></tr>
+    <tr><td>500</td><td class="num">7,000</td><td class="num">3,699</td><td class="num">2,149</td><td class="num">499</td></tr>
+    <tr class="ours"><td>1,500</td><td class="num">10,000</td><td class="num">10,699</td><td class="num">5,600</td><td class="num">999</td></tr>
+  </table>
+  <p class="small">سعر Snatr عند 500 و1,500 طالب = الباقة الاحترافية (2,999 لحد 400 طالب) + 7 جنيه لكل طالب زيادة.</p>
+
+  <h3>قراءة السوق</h3>
+  <ul>
+    <li>أغلب المنافسين بيبيعوا "سوفتوير بس" بسعر رخيص، والمدرس بيعمل كل حاجة لوحده.</li>
+    <li>عند المدرسين الكبار (1,500 طالب) سعرنا <b>أقل من Snatr</b>، لأنهم بيحسبوا على كل طالب.</li>
+    <li>في الباقات الصغيرة، نقطة البيع هي الخدمة والدعم ومنظومة التقييم، مش السعر.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2>6. ليه المدرس يختارنا؟</h2>
+  <table>
+    <tr><th style="width:28%">الميزة</th><th>إزاي تقولها للمدرس</th></tr>
+    <tr><td><b>سعر ثابت من غير مفاجآت</b></td><td>"مفيش فلوس على كل طالب ولا على دقايق المشاهدة. سعر ثابت لحد عدد الطلاب اللي في باقتك."</td></tr>
+    <tr><td><b>التصحيح بيخلص لوحده</b></td><td>"امتحان لـ500 طالب بيتصحح في ثانية. انت بتصحح المقالي بس، وهو متجمعلك في قايمة واحدة."</td></tr>
+    <tr><td><b>بنك أسئلة بيكبر معاك</b></td><td>"كل سؤال بتكتبه السنة دي بتستخدمه السنة الجاية. ده رأس مال ليك."</td></tr>
+    <tr><td><b>امتحانات منظمة</b></td><td>"تايمر، وكلمة سر، وميعاد فتح وقفل. الامتحان بيتقفل لوحده في ميعاده."</td></tr>
+    <tr><td><b>دعم مباشر</b></td><td>"لو احتجت حاجة بتكلم فريق الدعم على طول، مش بتستنى تذكرة ورد آلي."</td></tr>
+    <tr><td><b>بتعرف مستوى كل طالب</b></td><td>"الإحصائيات بتوريك مين متأخر، وأنهي سؤال الطلاب بيغلطوا فيه، فتركز عليه في الحصة. وقريب جدًا التقارير هتطلع بضغطة زرار."</td></tr>
+    <tr><td><b>حماية المحتوى</b> <span class="soon">قريبًا</span></td><td>"فيديوهاتك محمية من السرقة."</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h2>7. دراسة جدوى للمدرس</h2>
+  <p><b>الافتراضات:</b> الطالب بيدفع 150 جنيه في الحصة × 4 حصص = 600 جنيه في الشهر. كل طالب بياخد في الشهر 4 واجبات وامتحانين، كل واحد ورقتين، وتكلفة طباعة الورقة جنيه واحد. مرتب المساعد 7,000 جنيه (الحد الأدنى للأجور).</p>
+
+  <h3>الصورة العامة</h3>
+  <table>
+    <tr><th>البند</th><th class="num">200 طالب</th><th class="num">500 طالب</th><th class="num">1,500 طالب</th></tr>
+    <tr><td>دخل المدرس الشهري</td><td class="num">120,000</td><td class="num">300,000</td><td class="num">900,000</td></tr>
+    <tr><td>الباقة</td><td class="num">3,500</td><td class="num">7,000</td><td class="num">10,000</td></tr>
+    <tr><td>نسبة الباقة من الدخل</td><td class="num">2.9%</td><td class="num">2.3%</td><td class="num">1.1%</td></tr>
+    <tr><td>تكلفة المنصة لكل طالب</td><td class="num">17.5</td><td class="num">14</td><td class="num">6.7</td></tr>
+    <tr class="total"><td>عدد الطلاب اللي يغطوا الباقة</td><td class="num">6</td><td class="num">12</td><td class="num">17</td></tr>
+  </table>
+
+  <h3>المدرس بيستفيد إيه بالفلوس؟ (شهريًا)</h3>
+  <table>
+    <tr><th>مصدر الفايدة</th><th class="num">200 طالب</th><th class="num">500 طالب</th><th class="num">1,500 طالب</th></tr>
+    <tr><td>توفير الطباعة (طلاب × 6 أوراق × صفحتين × 1 جنيه)</td><td class="num">2,400</td><td class="num">6,000</td><td class="num">18,000</td></tr>
+    <tr><td>توفير التصحيح (نص مساعد / مساعد / 2 مساعدين)</td><td class="num">3,500</td><td class="num">7,000</td><td class="num">14,000</td></tr>
+    <tr class="total"><td>التوفير المباشر</td><td class="num">5,900</td><td class="num">13,000</td><td class="num">32,000</td></tr>
+    <tr><td>الاحتفاظ بطلاب أكتر (انسحاب أقل بـ2%)</td><td class="num">2,400</td><td class="num">6,000</td><td class="num">18,000</td></tr>
+    <tr><td>طلاب أونلاين جداد (5 / 15 / 30 طالب)</td><td class="num">3,000</td><td class="num">9,000</td><td class="num">18,000</td></tr>
+    <tr class="total"><td>إجمالي الفايدة المتوقعة</td><td class="num">11,300</td><td class="num">28,000</td><td class="num">68,000</td></tr>
+    <tr><td>(−) الباقة</td><td class="num">−3,500</td><td class="num">−7,000</td><td class="num">−10,000</td></tr>
+    <tr class="total"><td>صافي مكسب المدرس الشهري</td><td class="num">7,800</td><td class="num">21,000</td><td class="num">58,000</td></tr>
+    <tr><td>صافي المكسب من التوفير المباشر بس</td><td class="num">2,400</td><td class="num">6,000</td><td class="num">22,000</td></tr>
+    <tr><td>ساعات تصحيح بيوفرها في الشهر (تقريبًا)</td><td class="num">24</td><td class="num">60</td><td class="num">180</td></tr>
+  </table>
+  <p class="small">ساعات التصحيح محسوبة كده: كل ورقة بتاخد دقيقة ونص تصحيح، والتصحيح التلقائي بيوفر حوالي 80% منها.</p>
+
+  <div class="box good">
+    <b>الجملة اللي تقولها للمدرس:</b> "الباقة بتغطي نفسها من توفير الطباعة والتصحيح بس. وأي طالب زيادة بتكسبه أو بتحافظ عليه، ده مكسب صافي ليك."
+  </div>
+
+  <h3>فوايد مش بالفلوس</h3>
+  <ul>
+    <li><b>وقت:</b> ساعات تصحيح كتير كل شهر بترجع للمدرس، يستخدمها في الشرح أو يرتاح فيها.</li>
+    <li><b>صورة احترافية:</b> موقع باسمه بيفرّقه عن المدرسين التانيين قدام الطلاب وأولياء الأمور.</li>
+    <li><b>متابعة دقيقة:</b> بيعرف مين مذاكر ومين متأخر، وأنهي جزء محتاج يتشرح تاني.</li>
+    <li><b>مفيش ورق بيضيع:</b> كل الواجبات والدرجات محفوظة ومتاحة 24 ساعة.</li>
+    <li><b>تحكم كامل:</b> يقدر يقفل حساب طالب مش دافع في ثانية.</li>
+  </ul>
+  <div class="box warn small">
+    الأرقام دي أمثلة توضيحية، مش وعود. عدّلها حسب سعر حصة المدرس وعدد طلابه الحقيقي. في الكلام مع المدرس، ابدأ بالتوفير المباشر (الطباعة والتصحيح) لأنه أسهل يتصدق ويتقاس.
+  </div>
+</section>
+
+<section class="page">
+  <h2>8. الرد على اعتراضات المدرس</h2>
+  <dl class="q-a">
+    <dt>"فيه منصات أرخص بكتير."</dt>
+    <dd>"صح، فيه منصات بتبيع سوفتوير وخلاص، وانت تعمل كل حاجة لوحدك. احنا بنديك منظومة تقييم كاملة ودعم مباشر، وسعر ثابت من غير فلوس على كل طالب. والأهم إن الباقة بتغطي نفسها من توفير الطباعة والتصحيح." (وريه جدول القسم 7.) ولو المدرس عنده 1,500 طالب: "احنا أرخص من Snatr عند العدد ده."</dd>
+
+    <dt>"أنا شغال كويس بواتساب ويوتيوب، ومجاني."</dt>
+    <dd>"المجاني بيكلفك وقت مساعدين وطباعة وتصحيح، وروابط فيديوهاتك بتتشير في أي جروب. احسبها معايا: [احسب توفير الطباعة والتصحيح لعدد طلابه]."</dd>
+
+    <dt>"الطلاب بيدفعوا إزاي؟"</dt>
+    <dd>"بتحصّل بنفس طريقتك الحالية. ولو طالب مادفعش، بتقفل حسابه من المنصة بضغطة."</dd>
+
+    <dt>"مفيش تطبيق؟"</dt>
+    <dd>"الموقع معمول للموبايل وبيفتح من أي متصفح من غير تحميل حاجة، فمفيش مشكلة مساحة على موبايل الطالب."</dd>
+
+    <dt>"مش عايز فيديوهاتي تتسرب."</dt>
+    <dd>"حماية الفيديو من السرقة جاية قريب." (اتأكد من الميعاد مع الإدارة قبل ما توعد.)</dd>
+
+    <dt>"في الصيف مفيش شغل."</dt>
+    <dd>"المحتوى وبنك الأسئلة بيفضلوا محفوظين، وتبدأ السنة الجاية جاهز." (اسأل الإدارة عن سياسة الصيف.)</dd>
+
+    <dt>"منصة جديدة، إيه اللي يضمنلي؟"</dt>
+    <dd>"جرّب المنصة بنفسك في عرض توضيحي، وشوف التصحيح التلقائي بعينك. والدعم معاك مباشرة."</dd>
+  </dl>
+</section>
+
+<section class="page">
+  <h2>9. إزاي تعرض المنصة على مدرس</h2>
+  <h3>خطوات المقابلة (10–15 دقيقة)</h3>
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:24%">الخطوة</th><th>إيه اللي تعمله</th></tr>
+    <tr><td>1</td><td>اسأل قبل ما تتكلم</td><td>عندك كام طالب؟ بتدي واجبات وامتحانات قد إيه؟ مين بيصحح؟ بتطبع ورق بكام في الشهر؟ عندك طلاب أونلاين؟</td></tr>
+    <tr><td>2</td><td>احسب له التوفير</td><td>طلع من جدول القسم 7 التوفير على عدد طلابه هو، وقوله الرقم.</td></tr>
+    <tr><td>3</td><td>اعرض المنصة</td><td>وريه موقع الطالب، وبعدين اعمل امتحان قدامه، وحِلّه كطالب، وخليه يشوف الدرجة طالعة لوحدها.</td></tr>
+    <tr><td>4</td><td>اختار الباقة</td><td>على حسب عدد طلابه المتوقع آخر السنة.</td></tr>
+    <tr><td>5</td><td>رد على الاعتراضات</td><td>استخدم القسم 8.</td></tr>
+    <tr><td>6</td><td>اقفل الاتفاق</td><td>اتفق على ميعاد البداية، وابعت بيانات المدرس للإدارة عشان تجهز الموقع.</td></tr>
+  </table>
+
+  <h3>حاجات ماتعملهاش</h3>
+  <ul>
+    <li>ماتوعدش بميزة لسه "قريبًا" بميعاد محدد من غير ما تتأكد من الإدارة.</li>
+    <li>ماتقولش أرقام دخل أو أرباح على إنها مضمونة. قول "مثال" أو "تقدير".</li>
+    <li>ماتهاجمش المنافسين. قارن بالحقايق والأرقام وبس.</li>
+    <li>ماتديش خصم من عندك. أي عرض خاص بيتفق عليه مع الإدارة.</li>
+  </ul>
+
+  <div class="box good">
+    <b>الخلاصة اللي المدرس يمشي بيها:</b> "المنصة بتغطي تمنها من توفير الطباعة والتصحيح، وبتديني وقتي، وبتخليني أعرف مستوى كل طالب، بموقع باسمي."
+  </div>
+</section>
+
+</body>
+</html>

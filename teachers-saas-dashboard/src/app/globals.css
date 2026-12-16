@@ -1,0 +1,383 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Ink ramp, light */
+  --background: #f5f7fa; /* page */
+  --foreground: #111827; /* ink, primary text */
+  --card: #ffffff; /* card surface */
+  --raised: #eceff4; /* active row, input, hover */
+  --sunken: #eef1f5; /* sidebar, table header, wells */
+  --ink-2: #4b5565; /* secondary text */
+  --ink-3: #6b7487; /* muted text, icons */
+  --hairline: rgb(17 24 39 / 0.08);
+  --hairline-strong: rgb(17 24 39 / 0.14);
+  /* page depth */
+  --page-wash: rgb(21 93 252 / 0.07); /* brand blue #155dfc */
+  --grid-minor: rgb(17 24 39 / 0.045);
+  --grid-major: rgb(17 24 39 / 0.07);
+
+  --sh-xs: 0 1px 2px rgb(15 23 42 / 0.05);
+  --sh-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 8px rgb(15 23 42 / 0.04);
+  --sh-float: 0 2px 6px rgb(15 23 42 / 0.04), 0 12px 32px rgb(15 23 42 / 0.08);
+  --sh-inset: inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+.dark {
+  /* Ink ramp, dark. card/raised match the student override values on purpose */
+  --background: #0a0f1c;
+  --foreground: #eef0f5;
+  --card: #0f172a;
+  --raised: #1e293b;
+  --sunken: #080c17;
+  --ink-2: #a3a9b8;
+  --ink-3: #7a8296;
+  --hairline: rgb(238 240 245 / 0.08);
+  --hairline-strong: rgb(238 240 245 / 0.14);
+  --page-wash: rgb(59 130 246 / 0.12);
+  --grid-minor: rgb(238 240 245 / 0.035);
+  --grid-major: rgb(238 240 245 / 0.06);
+
+  /* Dark depth = surface steps + hairlines, not shadows */
+  --sh-xs: 0 0 #0000; /* not "none": Tailwind joins shadows with rings in one list */
+  --sh-card: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --sh-float:
+    0 16px 40px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --sh-inset: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--foreground);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+
+  --font-sans:
+    var(--font-geist-sans), var(--font-arabic), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+
+  /* Radius: control (inputs, buttons, rows), card, panel (modals, big sections) */
+  --radius-control: 0.625rem; /* 10px */
+  --radius-card: 1rem; /* 16px */
+  --radius-panel: 1.25rem; /* 20px */
+
+  --shadow-xs: var(--sh-xs);
+  --shadow-card: var(--sh-card);
+  --shadow-float: var(--sh-float);
+  --shadow-inset: var(--sh-inset);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Primary â€“ Blue (brand accent). Names unchanged */
+  --color-primary: #155dfc;
+  --color-primary-light: #e0edfe;
+  --color-primary-border: #d9eaff;
+  --color-primary-dark: #1e47e7;
+  --color-primary-darkest: #1e3a8a;
+  --color-primary-bg: #eff6ff;
+  --color-primary-bg-alt: #e6f0fd;
+  --color-primary-fill: #dbeafe;
+
+  /* Semantic. Names unchanged, toned to sit in the ramp */
+  --color-stats-success: #16a34a;
+  --color-stats-success-light: #dcfce7;
+
+  /* Chart series only (see decisions, section 7) */
+  --color-stats-purple: #7c3aed;
+  --color-stats-purple-light: #ede9fe;
+
+  /* Waves: chart/progress fills only */
+  --color-wave-100: #bae6fd;
+  --color-wave-200: #7dd3fc;
+  --color-wave-300: #60a5fa;
+  --color-wave-400: #3b82f6;
+  --color-wave-500: #2563eb;
+
+  /* Legacy neutral names, now mapped to the ramp */
+  --color-surface: var(--sunken);
+  --color-footer-dark: #0a0f1c;
+}
+
+body {
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+[dir="rtl"] body {
+  font-family:
+    var(--font-arabic), var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+
+/* Arabic must never be tracked */
+[dir="rtl"] .tracking-wide,
+[dir="rtl"] .tracking-wider,
+[dir="rtl"] .tracking-widest {
+  letter-spacing: 0;
+}
+
+/* Figures align in columns */
+h1,
+h2,
+h3,
+table,
+[class*="text-2xl"],
+[class*="text-3xl"],
+[class*="text-4xl"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page depth: blue wash + graph paper. Page only, never on cards */
+body {
+  background-color: var(--background);
+}
+
+/* Wash on its own layer so the slow drift runs on the compositor (transform/opacity only) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(
+    ellipse 80% 50% at 50% -10%,
+    var(--page-wash),
+    transparent 70%
+  );
+  animation: page-wash-drift 48s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes page-wash-drift {
+  0% {
+    transform: translate3d(-6vw, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(0, 2vh, 0) scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(6vw, 0, 0) scale(1.04);
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after,
+  body::before {
+    animation: none;
+  }
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px;
+  background-position: 50% 0;
+  mask-image: radial-gradient(
+    ellipse 90% 75% at 50% 0%,
+    black 30%,
+    transparent 85%
+  );
+  /* Moves exactly one major cell (96px) per loop, so the loop has no seam */
+  animation: page-grid-drift 21s linear infinite;
+}
+
+@keyframes page-grid-drift {
+  to {
+    background-position: calc(50% + 96px) 96px;
+  }
+}
+
+@media print {
+  body::before,
+  body::after {
+    display: none;
+  }
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+@keyframes percentage-progress-fill {
+  from {
+    clip-path: inset(0 100% 0 0 round 9999px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 9999px);
+  }
+}
+
+.percentage-progress-fill {
+  animation: percentage-progress-fill 900ms ease-out both;
+}
+
+@keyframes login-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-login-enter {
+  animation: login-enter 550ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .percentage-progress-fill,
+  .animate-login-enter {
+    animation: none;
+  }
+}
+
+.bidi-numeric {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast-in {
+  animation: toast-in 0.2s ease-out;
+}
+
+/* Motion helpers (see docs/student-alive-spec.md M0) */
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.5),
+    transparent
+  );
+  animation: shimmer 1.4s infinite;
+}
+.dark .shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.06),
+    transparent
+  );
+}
+[dir="rtl"] .shimmer::after {
+  animation-direction: reverse;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise-in {
+  animation: rise-in 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.pop {
+  animation: pop 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(-4px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+.float-y {
+  animation: float-y 4s ease-in-out infinite;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

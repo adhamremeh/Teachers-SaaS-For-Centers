@@ -1,0 +1,16 @@
+{
+  "2": "DB Course Schema",
+  "3": "Dashboard Layout & Styles",
+  "4": "Drizzle & Tooling Config",
+  "6": "Dashboard Mock Data",
+  "7": "Student Mock Data",
+  "8": "Dev Runner Script",
+  "9": "Docker Compose",
+  "11": "Student App Deps",
+  "12": "Dashboard App Deps",
+  "16": "Auth Controllers",
+  "18": "Course Controllers",
+  "24": "Swagger Docs",
+  "26": "Dashboard tsconfig",
+  "28": "Student tsconfig"
+}
