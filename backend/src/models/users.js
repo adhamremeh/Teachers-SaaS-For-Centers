@@ -1,10 +1,12 @@
-const { pgTable, uuid, varchar, timestamp, integer, index } = require("drizzle-orm/pg-core");
+const { pgTable, uuid, varchar, timestamp, integer, index, uniqueIndex } = require("drizzle-orm/pg-core");
 const { relations } = require("drizzle-orm");
 
 // ============================================================================
-// Roles Enum ('student' | 'teacher' where 'teacher' has admin privileges)
+// Roles: 'center' manages the center; 'teacher' owns courses/questions;
+// 'assistant' works inside one or more teachers' spaces; 'student' learns.
 // ============================================================================
-const roleEnum = ["student", "teacher"];
+const roleEnum = ["student", "teacher", "assistant", "center"];
+const staffRoles = ["teacher", "assistant"];
 
 // ============================================================================
 // Users Table (Teachers & Students — Phone-based Login)
@@ -34,6 +36,45 @@ const users = pgTable(
 );
 
 // ============================================================================
+// Links: assistant <-> teacher and student <-> teacher (many-to-many)
+// ============================================================================
+const teacherAssistants = pgTable(
+  "teacher_assistants",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    assistantId: uuid("assistant_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("idx_teacher_assistant_unique").on(table.teacherId, table.assistantId),
+    index("idx_teacher_assistants_assistant").on(table.assistantId),
+  ]
+);
+
+const teacherStudents = pgTable(
+  "teacher_students",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("idx_teacher_student_unique").on(table.teacherId, table.studentId),
+    index("idx_teacher_students_student").on(table.studentId),
+  ]
+);
+
+// ============================================================================
 // Relations
 // ============================================================================
 const usersRelations = relations(users, ({ many }) => {
@@ -53,6 +94,9 @@ const usersRelations = relations(users, ({ many }) => {
 
 module.exports = {
   roleEnum,
+  staffRoles,
+  teacherAssistants,
+  teacherStudents,
   users,
   usersRelations,
 };

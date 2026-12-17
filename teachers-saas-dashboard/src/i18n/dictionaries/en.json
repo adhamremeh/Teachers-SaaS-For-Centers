@@ -1,6 +1,6 @@
 {
   "header": {
-    "teacherName": "Prof. Adham Remeh",
+    "teacherName": "LearnFlow",
     "tagline": "Your learning starts here",
     "mainNavigation": "Main navigation",
     "accountActions": "Account actions",
@@ -10,10 +10,13 @@
     "closeMenu": "Close navigation menu",
     "logout": "Log out",
     "adminBadge": "Teacher Dashboard",
-    "toGrade": "{n} to grade"
+    "toGrade": "{n} to grade",
+    "centerBadge": "Center Dashboard",
+    "assistantBadge": "Assistant Dashboard",
+    "workingFor": "Working for"
   },
   "footer": {
-    "copyright": "©2026 LearnFlow platform for Prof. Adham Remeh. All rights reserved.",
+    "copyright": "©2026 LearnFlow. All rights reserved.",
     "contact": "Contact us at LearnFlow@gmail.com"
   },
   "login": {
@@ -21,15 +24,15 @@
     "phoneNumber": "Phone number",
     "phonePlaceholder": "01012345678",
     "studentRole": "Student",
-    "teacherRole": "Teacher",
+    "teacherRole": "Staff",
     "password": "Password",
     "passwordPlaceholder": "Enter your password",
-    "loginAsTeacher": "Log in as teacher",
+    "loginAsTeacher": "Log in",
     "loginAsStudent": "Log in as student",
     "signingIn": "Signing in...",
     "portalSubtitle": "Manage courses, students, lessons & pay-per-lesson access",
     "invalidCredentials": "Invalid phone number or password.",
-    "teacherOnlyError": "This portal is restricted to teacher accounts only."
+    "teacherOnlyError": "This portal is for center staff: center admin, teachers and assistants."
   },
   "common": {
     "save": "Save changes",
@@ -79,7 +82,9 @@
       "settings": "Settings",
       "homeworks": "Homework",
       "quizzes": "Quizzes",
-      "questions": "Question Bank"
+      "questions": "Question Bank",
+      "overview": "Overview",
+      "teachers": "Teachers & Assistants"
     },
     "settings": {
       "title": "Academic Levels Settings",
@@ -182,7 +187,14 @@
       "notEnrolled": "Not enrolled",
       "allLevels": "All levels",
       "allCourses": "All courses",
-      "allStatuses": "All statuses"
+      "allStatuses": "All statuses",
+      "linkedExisting": "This phone already belongs to a student. They were added to your list.",
+      "removeFromList": "Remove from my list",
+      "removeFromListConfirm": "This student will leave your list and your courses. Their account stays for other teachers:",
+      "filterTeacher": "Filter by teacher",
+      "allTeachers": "All teachers",
+      "teachersLabel": "Teachers",
+      "noTeacher": "No teacher"
     },
     "lessons": {
       "addLesson": "New Lesson",
@@ -487,6 +499,67 @@
         "INVALID_FILE_TYPE": "Only image files are allowed here.",
         "STUDENT_LIMIT_REACHED": "You have reached the maximum number of students for your plan. Contact support to increase it."
       }
+    },
+    "center": {
+      "overviewTitle": "Center overview",
+      "overviewSubtitle": "Key numbers across all teachers, students and courses",
+      "teachersKpi": "Teachers",
+      "teachersKpiSub": "Active teacher accounts",
+      "teachersKpiFact": "{n} assistants help them",
+      "studentsKpi": "Students",
+      "studentsKpiSub": "Registered in the center",
+      "studentsKpiFact": "{blocked} blocked · {unassigned} without a teacher",
+      "coursesKpi": "Courses",
+      "coursesKpiSub": "Across all teachers",
+      "coursesKpiFact": "{n} lessons in total",
+      "perTeacherTitle": "Teachers at a glance",
+      "colTeacher": "Teacher",
+      "colStudents": "Students",
+      "colCourses": "Courses",
+      "colAssistants": "Assistants",
+      "colCompletion": "Completion",
+      "colPending": "To grade",
+      "colLastLogin": "Last login",
+      "never": "Never",
+      "staffTitle": "Teachers & Assistants",
+      "staffSubtitle": "Create teacher and assistant accounts, assign assistants and control access",
+      "addStaff": "Add account",
+      "editStaff": "Edit account",
+      "roleLabel": "Role",
+      "roleTeacher": "Teacher",
+      "roleAssistant": "Assistant",
+      "teachersGroup": "Teachers",
+      "assistantsGroup": "Assistants",
+      "worksFor": "Works for",
+      "assignTeachers": "Assign teachers",
+      "noTeachersAssigned": "No teacher assigned",
+      "noTeachersYet": "Add a teacher first.",
+      "staffCreated": "Account created.",
+      "block": "Block",
+      "unblock": "Unblock",
+      "blocked": "Blocked",
+      "blockConfirm": "{name} will be signed out and cannot log in until unblocked. Their courses and students stay as they are.",
+      "unblockConfirm": "{name} will be able to log in again.",
+      "deleteConfirm": "This account will be removed:",
+      "deleteTeacherHint": "A teacher who still has courses can only be blocked.",
+      "statsLine": "{students} students · {courses} courses",
+      "manageTeachersTitle": "Assign teachers",
+      "manageTeachersHint": "Removing a teacher also removes the student from that teacher's courses.",
+      "emptyStaffTitle": "No teachers yet",
+      "emptyStaffDesc": "Add your first teacher, then the assistants who help them.",
+      "active": "Active",
+      "newStudentsKpi": "New students",
+      "newStudentsKpiSub": "Joined this month",
+      "newStudentsKpiFact": "{n} joined last month",
+      "atRiskKpi": "Students at risk",
+      "atRiskKpiSub": "Average below {avg}% or {missed}+ missed assessments",
+      "atRiskKpiFact": "Missed = closed assessments never submitted",
+      "atRiskShowing": "showing {shown} of {total}",
+      "noAtRisk": "No students at risk.",
+      "colStudent": "Student",
+      "colAverage": "Average",
+      "colMissed": "Missed",
+      "colTeachers": "Teachers"
     }
   }
 }

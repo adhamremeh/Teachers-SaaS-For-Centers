@@ -8,11 +8,12 @@ type PendingGrading = { quizzes: number; homeworks: number; total: number; bump:
 export const GRADING_CHANGED = "grading:changed";
 
 /** Pending-grading counts: polls every 60s while visible, refetches on tab focus and on `grading:changed`. `bump` increments when the total goes up. */
-export function usePendingGrading(): PendingGrading | null {
+export function usePendingGrading(enabled = true): PendingGrading | null {
   const [state, setState] = useState<PendingGrading | null>(null);
   const lastTotal = useRef<number | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     const load = () => {
       fetchPlatformStatistics()
@@ -38,7 +39,7 @@ export function usePendingGrading(): PendingGrading | null {
       document.removeEventListener("visibilitychange", tick);
       window.removeEventListener(GRADING_CHANGED, load);
     };
-  }, []);
+  }, [enabled]);
 
   return state;
 }

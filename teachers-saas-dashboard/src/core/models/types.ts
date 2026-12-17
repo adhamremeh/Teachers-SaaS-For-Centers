@@ -16,9 +16,11 @@ export interface Student {
   name: string;
   phone: string;
   email: string | null;
-  role?: "student" | "teacher";
+  role?: "student" | "teacher" | "assistant" | "center";
   level: string | null;
   blockedAt?: string | null;
+  /** Center view only: teachers the student is linked to. */
+  teachers?: { id: string; name: string }[];
   createdAt?: string | Date;
   updatedAt?: string | Date;
 }

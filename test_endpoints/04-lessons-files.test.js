@@ -18,7 +18,7 @@ async function runLessonsAndFilesTests(runner, ctx) {
     const up = await runner.request("/api/files/upload-url", {
       method: "POST",
       cookie: teacherCookie,
-      body: { filename: "suite-drill.txt", contentType: "text/plain", folder: "lessons" },
+      body: { filename: "suite-drill.txt", contentType: "text/plain", fileSize: 36, folder: "lessons" },
     });
     assert.strictEqual(up.status, 200);
     const { uploadUrl, fileKey } = up.data.data;
@@ -103,11 +103,13 @@ async function runLessonsAndFilesTests(runner, ctx) {
     ctx.trackPhones.push(phone);
     const signup = await runner.request("/api/auth/signup", {
       method: "POST",
+      cookie: ctx.teacherCookie,
       body: { name: "Suite Outsider", phone, password: "password123" },
     });
     assert.strictEqual(signup.status, 201);
+    const login = await runner.request("/api/auth/login", { method: "POST", body: { phone, password: "password123" } });
 
-    const view = await runner.request(`/api/lessons/${lesson1Id}`, { cookie: signup.authCookie });
+    const view = await runner.request(`/api/lessons/${lesson1Id}`, { cookie: login.authCookie });
     assert.strictEqual(view.status, 403);
     assert.strictEqual(view.data.code, "NOT_ENROLLED");
 

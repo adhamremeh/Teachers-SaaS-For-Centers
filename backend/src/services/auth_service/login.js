@@ -28,8 +28,8 @@ async function authenticateUser({ phone, password }) {
     throw new AppError("INVALID_CREDENTIALS", "Invalid phone number or password", 401);
   }
 
-  if (user.role === "student" && user.blockedAt) {
-    throw new AppError("ACCOUNT_BLOCKED", "Your account is blocked. Please contact your teacher.", 403);
+  if (user.role !== "center" && user.blockedAt) {
+    throw new AppError("ACCOUNT_BLOCKED", "Your account is blocked. Please contact your center.", 403);
   }
 
   const [updatedUser] = await db

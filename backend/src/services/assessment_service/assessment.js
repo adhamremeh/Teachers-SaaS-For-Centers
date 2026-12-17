@@ -267,9 +267,9 @@ async function loadStudentVisible(kind, id, user) {
 // ---------------------------------------------------------------------------
 async function listCourseAssessments(kind, courseId, user) {
   const k = KINDS[kind];
-  await findActiveCourseOrThrow(courseId);
+  await findActiveCourseOrThrow(courseId, user);
 
-  if (user.role === "teacher") {
+  if (user.role !== "student") {
     const rows = await db.select().from(k.table).where(eq(k.table.courseId, courseId)).orderBy(asc(k.table.createdAt));
     await finalizeExpired(kind, rows);
     const ids = rows.map((r) => r.id);
@@ -326,7 +326,7 @@ function toColumns(kind, data) {
 
 async function createAssessment(kind, courseId, data, teacherUser) {
   const k = KINDS[kind];
-  const course = await findActiveCourseOrThrow(courseId);
+  const course = await findActiveCourseOrThrow(courseId, teacherUser);
   const created = await db.transaction(async (tx) => {
     const [row] = await tx.insert(k.table).values({ courseId, ...toColumns(kind, data) }).returning();
     await tx.insert(auditLogs).values({
@@ -356,8 +356,8 @@ async function teacherDetail(kind, a) {
 
 async function getAssessment(kind, id, user) {
   const a = await findAssessmentOrThrow(kind, id);
-  await findActiveCourseOrThrow(a.courseId);
-  if (user.role === "teacher") return teacherDetail(kind, a);
+  await findActiveCourseOrThrow(a.courseId, user);
+  if (user.role !== "student") return teacherDetail(kind, a);
 
   await loadStudentVisible(kind, id, user);
   await finalizeExpired(kind, [a], user.id);
@@ -368,7 +368,7 @@ async function getAssessment(kind, id, user) {
 async function updateAssessment(kind, id, data, teacherUser) {
   const k = KINDS[kind];
   const existing = await findAssessmentOrThrow(kind, id);
-  await findActiveCourseOrThrow(existing.courseId);
+  await findActiveCourseOrThrow(existing.courseId, teacherUser);
   const cols = toColumns(kind, data);
 
   if (kind === "quiz") {
@@ -402,7 +402,7 @@ async function updateAssessment(kind, id, data, teacherUser) {
 async function deleteAssessment(kind, id, teacherUser) {
   const k = KINDS[kind];
   const existing = await findAssessmentOrThrow(kind, id);
-  await findActiveCourseOrThrow(existing.courseId);
+  await findActiveCourseOrThrow(existing.courseId, teacherUser);
   await db.transaction(async (tx) => {
     await tx.delete(k.table).where(eq(k.table.id, id));
     await tx.insert(auditLogs).values({
@@ -421,14 +421,18 @@ async function deleteAssessment(kind, id, teacherUser) {
 async function setQuestions(kind, id, data, teacherUser) {
   const k = KINDS[kind];
   const a = await findAssessmentOrThrow(kind, id);
-  await findActiveCourseOrThrow(a.courseId);
+  const course = await findActiveCourseOrThrow(a.courseId, teacherUser);
 
   const ids = data.questions.map((q) => q.questionId);
   if (new Set(ids).size !== ids.length) {
     throw new AppError("DUPLICATE_QUESTIONS", "A question can only be added once.", 400);
   }
   if (ids.length) {
-    const found = await db.select({ id: questions.id }).from(questions).where(inArray(questions.id, ids));
+    // Only the course teacher's own bank questions may be used.
+    const found = await db
+      .select({ id: questions.id })
+      .from(questions)
+      .where(and(inArray(questions.id, ids), eq(questions.teacherId, course.teacherId)));
     if (found.length !== ids.length) throw new AppError("UNKNOWN_QUESTIONS", "Some questions do not exist.", 400);
   }
 
@@ -465,9 +469,10 @@ async function setQuestions(kind, id, data, teacherUser) {
 // ---------------------------------------------------------------------------
 // Teacher: submissions & grading
 // ---------------------------------------------------------------------------
-async function listSubmissions(kind, id) {
+async function listSubmissions(kind, id, user) {
   const k = KINDS[kind];
   const a = await findAssessmentOrThrow(kind, id);
+  await findActiveCourseOrThrow(a.courseId, user);
   await finalizeExpired(kind, [a]);
   const maxTotal = (await questionStats(kind, [id])).get(id).totalPoints;
   const rows = await db
@@ -533,8 +538,9 @@ async function submissionDetail(kind, a, attemptId) {
   };
 }
 
-async function getSubmission(kind, id, attemptId) {
+async function getSubmission(kind, id, attemptId, user) {
   const a = await findAssessmentOrThrow(kind, id);
+  await findActiveCourseOrThrow(a.courseId, user);
   await finalizeExpired(kind, [a]);
   return submissionDetail(kind, a, attemptId);
 }
@@ -542,6 +548,7 @@ async function getSubmission(kind, id, attemptId) {
 async function saveGrades(kind, id, attemptId, data, teacherUser) {
   const k = KINDS[kind];
   const a = await findAssessmentOrThrow(kind, id);
+  await findActiveCourseOrThrow(a.courseId, teacherUser);
   await finalizeExpired(kind, [a]);
   const before = await submissionDetail(kind, a, attemptId);
   if (!before.submittedAt) throw new AppError("NOT_SUBMITTED", "Attempt has not been submitted.", 409);

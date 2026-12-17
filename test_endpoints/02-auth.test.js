@@ -24,65 +24,12 @@ async function runAuthTests(runner, ctx) {
     assert.strictEqual(res.data.code, "VALIDATION_ERROR");
   });
 
-  await runner.test("POST /api/auth/signup publicly creates a student by phone (without email) + httpOnly cookie", async () => {
+  await runner.test("POST /api/auth/signup requires login (401, no public self-signup)", async () => {
     const res = await runner.request("/api/auth/signup", {
       method: "POST",
-      body: {
-        name: "Suite Student",
-        phone: studentPhone,
-        password: "password123",
-        level: "Grade 12",
-      },
+      body: { name: "Anon Student", phone: studentPhone, password: "password123" },
     });
-    assert.strictEqual(res.status, 201);
-    assert.strictEqual(res.data.success, true);
-    assert.strictEqual(res.data.data.user.role, "student");
-    assert.strictEqual(res.data.data.user.phone, local(studentPhone));
-    assert.strictEqual(res.data.data.user.email, null);
-    assert.strictEqual(res.data.data.user.passwordHash, undefined);
-    assert(res.rawSetCookie && res.rawSetCookie.includes("HttpOnly"));
-
-    studentId = res.data.data.user.id;
-    studentCookie = res.authCookie;
-  });
-
-  await runner.test("POST /api/auth/signup rejects duplicate phone (409 PHONE_ALREADY_EXISTS)", async () => {
-    const res = await runner.request("/api/auth/signup", {
-      method: "POST",
-      body: {
-        name: "Duplicate Student",
-        phone: studentPhone,
-        password: "password123",
-      },
-    });
-    assert.strictEqual(res.status, 409);
-    assert.strictEqual(res.data.code, "PHONE_ALREADY_EXISTS");
-  });
-
-  await runner.test("POST /api/auth/signup blocks unauthenticated teacher registration (403)", async () => {
-    const res = await runner.request("/api/auth/signup", {
-      method: "POST",
-      body: {
-        name: "Unauthorized Teacher",
-        phone: teacherPhone,
-        password: "password123",
-        role: "teacher",
-      },
-    });
-    assert([403, 201].includes(res.status));
-    if (res.status === 201) {
-      const second = await runner.request("/api/auth/signup", {
-        method: "POST",
-        body: {
-          name: "Rogue Teacher 2",
-          phone: assistantPhone,
-          password: "password123",
-          role: "teacher",
-        },
-      });
-      assert.strictEqual(second.status, 403);
-      teacherCookie = res.authCookie;
-    }
+    assert.strictEqual(res.status, 401);
   });
 
   await runner.test("POST /api/auth/login succeeds for seeded teacher by phone (even with spaces) + httpOnly cookie", async () => {
@@ -99,6 +46,67 @@ async function runAuthTests(runner, ctx) {
     ctx.teacherCookie = teacherCookie;
   });
 
+  await runner.test("POST /api/auth/signup lets a teacher create a student by phone (without email), linked to them", async () => {
+    const res = await runner.request("/api/auth/signup", {
+      method: "POST",
+      cookie: teacherCookie,
+      body: {
+        name: "Suite Student",
+        phone: studentPhone,
+        password: "password123",
+        level: "Grade 12",
+      },
+    });
+    assert.strictEqual(res.status, 201);
+    assert.strictEqual(res.data.success, true);
+    assert.strictEqual(res.data.data.user.role, "student");
+    assert.strictEqual(res.data.data.user.phone, local(studentPhone));
+    assert.strictEqual(res.data.data.user.email, null);
+    assert.strictEqual(res.data.data.user.passwordHash, undefined);
+    assert.strictEqual(res.data.data.linkedExisting, false);
+    studentId = res.data.data.user.id;
+
+    const login = await runner.request("/api/auth/login", {
+      method: "POST",
+      body: { phone: studentPhone, password: "password123" },
+    });
+    assert.strictEqual(login.status, 200);
+    assert(login.rawSetCookie && login.rawSetCookie.includes("HttpOnly"));
+    studentCookie = login.authCookie;
+  });
+
+  await runner.test("POST /api/auth/signup with an existing student phone links instead of duplicating (200)", async () => {
+    const res = await runner.request("/api/auth/signup", {
+      method: "POST",
+      cookie: teacherCookie,
+      body: { name: "Duplicate Student", phone: studentPhone, password: "password123" },
+    });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.data.data.linkedExisting, true);
+    assert.strictEqual(res.data.data.user.id, studentId);
+  });
+
+  await runner.test("POST /api/auth/signup rejects a staff phone (409 PHONE_ALREADY_EXISTS)", async () => {
+    const res = await runner.request("/api/auth/signup", {
+      method: "POST",
+      cookie: teacherCookie,
+      body: { name: "Clash", phone: "01001234567", password: "password123" },
+    });
+    assert.strictEqual(res.status, 409);
+    assert.strictEqual(res.data.code, "PHONE_ALREADY_EXISTS");
+  });
+
+  await runner.test("POST /api/auth/signup: a teacher cannot create teachers or assistants (403)", async () => {
+    for (const role of ["teacher", "assistant"]) {
+      const res = await runner.request("/api/auth/signup", {
+        method: "POST",
+        cookie: teacherCookie,
+        body: { name: "Rogue Staff", phone: teacherPhone, password: "password123", role },
+      });
+      assert.strictEqual(res.status, 403);
+    }
+  });
+
   await runner.test("POST /api/auth/login also accepts 'number' alias", async () => {
     const res = await runner.request("/api/auth/login", {
       method: "POST",
@@ -108,19 +116,28 @@ async function runAuthTests(runner, ctx) {
     assert.strictEqual(res.data.data.user.id, studentId);
   });
 
-  await runner.test("POST /api/auth/signup allows authenticated teacher to create an assistant teacher", async () => {
+  await runner.test("POST /api/auth/signup lets the center create an assistant linked to a teacher", async () => {
+    const center = await runner.request("/api/auth/login", {
+      method: "POST",
+      body: { phone: "01000000000", password: "password123" },
+    });
+    assert.strictEqual(center.status, 200);
+    assert.strictEqual(center.data.data.user.role, "center");
+    ctx.centerCookie = center.authCookie;
+
     const res = await runner.request("/api/auth/signup", {
       method: "POST",
-      cookie: teacherCookie,
+      cookie: ctx.centerCookie,
       body: {
-        name: "Assistant Teacher",
+        name: "Assistant Person",
         phone: assistantPhone,
         password: "password123",
-        role: "teacher",
+        role: "assistant",
+        teacherIds: [ctx.teacherUser.id],
       },
     });
     assert.strictEqual(res.status, 201);
-    assert.strictEqual(res.data.data.user.role, "teacher");
+    assert.strictEqual(res.data.data.user.role, "assistant");
   });
 
   await runner.test("POST /api/auth/login rejects wrong password (401 INVALID_CREDENTIALS)", async () => {

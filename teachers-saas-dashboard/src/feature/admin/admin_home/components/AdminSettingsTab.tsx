@@ -1,20 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Layers, Settings, ShieldPlus, UserCog } from "lucide-react";
+import { Layers, Settings, UserCog } from "lucide-react";
 import type { Course, Level } from "@/core/models/types";
 import { ApiClientError } from "@/core/services/api";
 import { useTranslations } from "@/i18n/use-translations";
 import { fetchAdminCourses, fetchLevels } from "../services/adminHomeService";
 import AccountSection from "./settings/AccountSection";
-import AssistantsSection from "./settings/AssistantsSection";
 import LevelsSection from "./settings/LevelsSection";
 
-type SettingsSection = "levels" | "account" | "assistants";
+type SettingsSection = "levels" | "account";
 
-export default function AdminSettingsTab() {
+/** Levels are managed by the center only; teachers and assistants get their account settings. */
+export default function AdminSettingsTab({ isCenter }: { isCenter: boolean }) {
   const t = useTranslations();
-  const [activeSection, setActiveSection] = useState<SettingsSection>("levels");
+  const [activeSection, setActiveSection] = useState<SettingsSection>(isCenter ? "levels" : "account");
 
   const [levels, setLevels] = useState<Level[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -27,7 +27,8 @@ export default function AdminSettingsTab() {
     try {
       const [levelsRes, coursesRes] = await Promise.all([
         fetchLevels(),
-        fetchAdminCourses({ limit: 100 }).catch(() => ({ data: [] as Course[] })),
+        // The center has no course access; LevelsSection then shows no per-level course counts.
+        isCenter ? { data: [] as Course[] } : fetchAdminCourses({ limit: 100 }).catch(() => ({ data: [] as Course[] })),
       ]);
       setLevels(levelsRes.data || []);
       setCourses(coursesRes.data || []);
@@ -36,7 +37,7 @@ export default function AdminSettingsTab() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isCenter]);
 
   useEffect(() => {
     loadSettingsData();
@@ -48,9 +49,8 @@ export default function AdminSettingsTab() {
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
   }[] = [
-    { key: "levels", label: t.admin.settings.title, icon: Layers, badge: levels.length },
+    ...(isCenter ? [{ key: "levels" as const, label: t.admin.settings.title, icon: Layers, badge: levels.length }] : []),
     { key: "account", label: `${t.admin.settings.profileTitle} & ${t.admin.settings.securityTitle}`, icon: UserCog },
-    { key: "assistants", label: t.admin.settings.assistantsTitle, icon: ShieldPlus },
   ];
 
   return (
@@ -100,14 +100,13 @@ export default function AdminSettingsTab() {
 
       {/* Right Content Area. Sections stay mounted so unsaved form input survives tab switches. */}
       <div className="flex flex-col gap-6 lg:col-span-9">
-        <div hidden={activeSection !== "levels"}>
-          <LevelsSection levels={levels} courses={courses} loading={loading} error={error} onReload={loadSettingsData} />
-        </div>
+        {isCenter ? (
+          <div hidden={activeSection !== "levels"}>
+            <LevelsSection levels={levels} courses={courses} loading={loading} error={error} onReload={loadSettingsData} />
+          </div>
+        ) : null}
         <div hidden={activeSection !== "account"}>
           <AccountSection />
-        </div>
-        <div hidden={activeSection !== "assistants"}>
-          <AssistantsSection />
         </div>
       </div>
     </section>

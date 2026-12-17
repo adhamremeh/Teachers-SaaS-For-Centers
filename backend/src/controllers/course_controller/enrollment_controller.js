@@ -9,7 +9,7 @@ const { sendSuccess } = require("../../utils/response");
  * GET /api/courses/:id/students
  */
 async function listCourseStudents(req, res) {
-  const enrollments = await listCourseStudentsService(req.params.id);
+  const enrollments = await listCourseStudentsService(req.params.id, req.user);
   return sendSuccess(res, enrollments);
 }
 

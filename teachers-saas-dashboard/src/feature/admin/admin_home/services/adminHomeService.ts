@@ -43,6 +43,7 @@ export async function fetchAdminStudents(params?: {
   levelId?: string;
   courseId?: string; // course uuid, or "none"
   status?: "active" | "blocked";
+  teacherId?: string; // center only; "none" = students with no teacher
 }) {
   const query = new URLSearchParams();
   if (params?.page) query.set("page", String(params.page));
@@ -52,6 +53,7 @@ export async function fetchAdminStudents(params?: {
   if (params?.levelId) query.set("levelId", params.levelId);
   if (params?.courseId) query.set("courseId", params.courseId);
   if (params?.status) query.set("status", params.status);
+  if (params?.teacherId) query.set("teacherId", params.teacherId);
   const qs = query.toString();
   return apiFetch<Student[]>(`/students${qs ? `?${qs}` : ""}`);
 }
@@ -62,10 +64,12 @@ export async function createStudentAccount(payload: {
   email?: string | null;
   level?: string | null;
   password: string;
+  teacherIds?: string[]; // center only; staff always link to their own teacher
 }) {
   return apiFetch<{
     user: Student;
     autoEnrolledCourses?: Array<{ id: string; name: string }>;
+    linkedExisting?: boolean;
   }>("/auth/signup", {
     method: "POST",
     body: JSON.stringify({
@@ -168,22 +172,6 @@ export async function changeTeacherPassword(payload: {
   });
 }
 
-export async function createTeacherAccount(payload: {
-  name: string;
-  phone: string;
-  email?: string | null;
-  password: string;
-}) {
-  return apiFetch<{ user: AuthUser }>("/auth/signup", {
-    method: "POST",
-    body: JSON.stringify({
-      ...payload,
-      email: payload.email?.trim() ? payload.email.trim() : null,
-      role: "teacher",
-    }),
-  });
-}
-
 export function getLocalizedLevelLabel(
   rawLevel: string | null | undefined,
   levels: Level[],
@@ -209,12 +197,116 @@ export async function fetchPlatformStatistics() {
   return apiFetch<PlatformStatistics>("/statistics");
 }
 
-export type StaffMember = AuthUser & { isOwner: boolean };
+// ---------------------------------------------------------------------------
+// Center admin
+// ---------------------------------------------------------------------------
+
+export type StaffMember = AuthUser & {
+  createdAt?: string;
+  lastLoginAt?: string | null;
+  // teacher rows
+  assistantIds?: string[];
+  studentsCount?: number;
+  coursesCount?: number;
+  // assistant rows
+  teacherIds?: string[];
+};
 
 export async function fetchStaff() {
   return apiFetch<StaffMember[]>("/auth/staff");
 }
 
+export async function createStaffAccount(payload: {
+  name: string;
+  phone: string;
+  email?: string | null;
+  password: string;
+  role: "teacher" | "assistant";
+  teacherIds?: string[];
+}) {
+  return apiFetch<{ user: AuthUser }>("/auth/signup", {
+    method: "POST",
+    body: JSON.stringify({
+      ...payload,
+      email: payload.email?.trim() ? payload.email.trim() : null,
+      teacherIds: payload.role === "assistant" ? payload.teacherIds ?? [] : undefined,
+    }),
+  });
+}
+
+export async function updateStaff(id: string, payload: { name: string; phone: string; email: string | null }) {
+  return apiFetch<AuthUser>(`/auth/staff/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ ...payload, email: payload.email?.trim() ? payload.email.trim() : null }),
+  });
+}
+
+export async function setStaffBlocked(id: string, blocked: boolean) {
+  return apiFetch<AuthUser>(`/auth/staff/${id}/${blocked ? "block" : "unblock"}`, { method: "POST" });
+}
+
 export async function deleteStaff(id: string) {
   return apiFetch<{ id: string }>(`/auth/staff/${id}`, { method: "DELETE" });
+}
+
+export async function setAssistantTeachers(id: string, teacherIds: string[]) {
+  return apiFetch<StaffMember>(`/auth/staff/${id}/teachers`, {
+    method: "PUT",
+    body: JSON.stringify({ teacherIds }),
+  });
+}
+
+export async function setStudentTeachers(id: string, teacherIds: string[]) {
+  return apiFetch<Student>(`/students/${id}/teachers`, {
+    method: "PUT",
+    body: JSON.stringify({ teacherIds }),
+  });
+}
+
+/** Teacher/assistant: remove a student from this teacher's list (unlink + drop own enrollments). */
+export async function unlinkStudent(id: string) {
+  return apiFetch<{ id: string }>(`/students/${id}/link`, { method: "DELETE" });
+}
+
+export type CenterTeacherRow = PlatformStatistics & {
+  id: string;
+  name: string;
+  phone: string;
+  blockedAt: string | null;
+  lastLoginAt: string | null;
+  studentsCount: number;
+  coursesCount: number;
+  assistantsCount: number;
+};
+
+export type CenterOverview = PlatformStatistics & {
+  totals: {
+    teachers: number;
+    assistants: number;
+    students: number;
+    blockedStudents: number;
+    unassignedStudents: number;
+    courses: number;
+    lessons: number;
+    studentsMax: number | null;
+  };
+  teachers: CenterTeacherRow[];
+  newStudents: { thisMonth: number; lastMonth: number };
+  atRisk: {
+    avgBelow: number;
+    missedAtLeast: number;
+    total: number;
+    students: {
+      id: string;
+      name: string;
+      phone: string;
+      missed: number;
+      average: number | null;
+      teachers: { id: string; name: string }[];
+    }[];
+  };
+};
+
+export async function fetchCenterOverview() {
+  return apiFetch<CenterOverview>("/statistics/center");
 }

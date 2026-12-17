@@ -17,6 +17,7 @@ const { runLessonsAndFilesTests } = require("./04-lessons-files.test");
 const { runAssessmentsTests } = require("./05-assessments.test");
 const { runBlockAndFilterTests } = require("./06-student-block-filters.test");
 const { runStudentStatisticsTests } = require("./07-student-statistics.test");
+const { runCenterIsolationTests } = require("./08-center-isolation.test");
 
 const rootDir = path.resolve(__dirname, "..");
 
@@ -57,6 +58,7 @@ async function main() {
     await runAssessmentsTests(runner, ctx);
     await runBlockAndFilterTests(runner, ctx);
     await runStudentStatisticsTests(runner, ctx);
+    await runCenterIsolationTests(runner, ctx);
     await runCleanupMutationTests(runner, ctx);
   } finally {
     await cleanupTestArtifacts(ctx);

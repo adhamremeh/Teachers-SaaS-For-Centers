@@ -1,5 +1,6 @@
 const { pgTable, uuid, varchar, text, timestamp, jsonb, index } = require("drizzle-orm/pg-core");
 const { relations } = require("drizzle-orm");
+const { users } = require("./users");
 
 // ============================================================================
 // Question Types matching Frontend
@@ -13,6 +14,9 @@ const questions = pgTable(
   "questions",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }), // each teacher has a private bank
     type: varchar("type", { length: 50 }).notNull(),
     name: text("name").notNull(), // Question text / prompt
     choices: jsonb("choices"), // Array of choices for MCQ
@@ -22,7 +26,7 @@ const questions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index("idx_questions_type").on(table.type)]
+  (table) => [index("idx_questions_type").on(table.type), index("idx_questions_teacher_id").on(table.teacherId)]
 );
 
 // ============================================================================

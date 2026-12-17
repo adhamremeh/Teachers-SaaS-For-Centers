@@ -1,7 +1,7 @@
 const { Router } = require("express");
 const { asyncHandler } = require("../middleware/asyncHandler");
 const { validate } = require("../middleware/validate");
-const { authenticate, requireTeacher } = require("../middleware/authMiddleware");
+const { authenticate, requireCenter } = require("../middleware/authMiddleware");
 const {
   levelIdParamSchema,
   createLevelSchema,
@@ -19,16 +19,16 @@ const router = Router();
 router.use(authenticate);
 
 router.get("/", asyncHandler(listLevels));
-router.post("/", requireTeacher, validate({ body: createLevelSchema }), asyncHandler(createLevel));
+router.post("/", requireCenter, validate({ body: createLevelSchema }), asyncHandler(createLevel));
 router.patch(
   "/:id",
-  requireTeacher,
+  requireCenter,
   validate({ params: levelIdParamSchema, body: updateLevelSchema }),
   asyncHandler(updateLevel)
 );
 router.delete(
   "/:id",
-  requireTeacher,
+  requireCenter,
   validate({ params: levelIdParamSchema }),
   asyncHandler(deleteLevel)
 );

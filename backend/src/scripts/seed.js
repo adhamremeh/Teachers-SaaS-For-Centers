@@ -25,6 +25,8 @@ const {
   homeworkQuestions,
   homeworkStudents,
   homeworkAnswers,
+  teacherAssistants,
+  teacherStudents,
 } = require("../models");
 const { logger } = require("../utils/logger");
 const { wipeContent } = require("./wipeContent");
@@ -51,7 +53,7 @@ async function upsertUser({ name, email, password, phone, role, level }) {
       passwordHash,
       phone: normalizedPhone,
       role,
-      level: role === "teacher" ? null : level,
+      level: role === "student" ? level : null,
     })
     .returning();
   return created;
@@ -216,7 +218,7 @@ async function seedContent(teacher, people) {
       for (const q of c.bank) {
         const [row] = await tx
           .insert(questions)
-          .values({ type: q.type, name: q.name, choices: q.choices, correctAnswer: q.correctAnswer })
+          .values({ teacherId: teacher.id, type: q.type, name: q.name, choices: q.choices, correctAnswer: q.correctAnswer })
           .returning();
         bankRows.set(row.id, { ...row, sample: q.sample });
         bankList.push(row);
@@ -294,13 +296,22 @@ async function seed() {
   if (env.NODE_ENV === "production") throw new Error("Refusing to seed: the seed wipes content and cannot run in production.");
   logger.info("Running database seed...");
 
-  await db.insert(appSettings).values({ id: 1, studentsMaxNumber: null }).onConflictDoNothing();
+  await db.insert(appSettings).values({ id: 1, studentsMaxNumber: 500 }).onConflictDoNothing(); // default cap; edit in the DB, reseeding keeps the existing value
   await upsertLevel({ nameEn: "1st Prep", nameAr: "أولى إعدادي", order: 1 });
   await upsertLevel({ nameEn: "2nd Prep", nameAr: "تانية إعدادي", order: 2 });
   await upsertLevel({ nameEn: "3rd Prep", nameAr: "تالتة إعدادي", order: 3 });
   await upsertLevel({ nameEn: "1st Secondary", nameAr: "أولى ثانوي", order: 4 });
   await upsertLevel({ nameEn: "2nd Secondary", nameAr: "تانية ثانوي", order: 5 });
   await upsertLevel({ nameEn: "3rd Secondary", nameAr: "تالتة ثانوي", order: 6 });
+
+  await upsertUser({
+    name: "LearnFlow Center",
+    email: "center@learnflow.edu",
+    password: "password123",
+    phone: "01000000000",
+    role: "center",
+    level: null,
+  });
 
   const teacher = await upsertUser({
     name: "Prof. Adham Remeh",
@@ -374,7 +385,39 @@ async function seed() {
     level: "3rd Secondary",
   });
 
-  await seedContent(teacher, { omar, sara, youssef, mariam, karim, nour, ali });
+  // Second teacher (no content) and one assistant working for both teachers.
+  const teacherB = await upsertUser({
+    name: "Ms. Hana Fathy",
+    email: "hana@learnflow.edu",
+    password: "password123",
+    phone: "01009876543",
+    role: "teacher",
+    level: null,
+  });
+  const assistant = await upsertUser({
+    name: "Mostafa Assistant",
+    email: "assistant@learnflow.edu",
+    password: "password123",
+    phone: "01005556666",
+    role: "assistant",
+    level: null,
+  });
+  await db
+    .insert(teacherAssistants)
+    .values([teacher, teacherB].map((t) => ({ teacherId: t.id, assistantId: assistant.id })))
+    .onConflictDoNothing();
+
+  const people = { omar, sara, youssef, mariam, karim, nour, ali };
+  // Every student belongs to the main teacher; Sara also studies with the second teacher.
+  await db
+    .insert(teacherStudents)
+    .values([
+      ...Object.values(people).map((s) => ({ teacherId: teacher.id, studentId: s.id })),
+      { teacherId: teacherB.id, studentId: sara.id },
+    ])
+    .onConflictDoNothing();
+
+  await seedContent(teacher, people);
 }
 
 seed()

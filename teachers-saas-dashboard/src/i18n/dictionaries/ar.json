@@ -1,6 +1,6 @@
 {
   "header": {
-    "teacherName": "الأستاذ أدهم رميح",
+    "teacherName": "LearnFlow",
     "tagline": "بداية رحلتك التعليمية",
     "mainNavigation": "التنقل الرئيسي",
     "accountActions": "إجراءات الحساب",
@@ -10,10 +10,13 @@
     "closeMenu": "إغلاق القائمة",
     "logout": "تسجيل الخروج",
     "adminBadge": "لوحة تحكم المعلم",
-    "toGrade": "{n} بانتظار التصحيح"
+    "toGrade": "{n} بانتظار التصحيح",
+    "centerBadge": "لوحة السنتر",
+    "assistantBadge": "لوحة المساعد",
+    "workingFor": "تعمل لدى"
   },
   "footer": {
-    "copyright": "©2026 منصة LearnFlow للأستاذ أدهم رميح. جميع الحقوق محفوظة.",
+    "copyright": "©2026 منصة LearnFlow. جميع الحقوق محفوظة.",
     "contact": "تواصل معنا عبر LearnFlow@gmail.com"
   },
   "login": {
@@ -21,15 +24,15 @@
     "phoneNumber": "رقم الهاتف",
     "phonePlaceholder": "01012345678",
     "studentRole": "طالب",
-    "teacherRole": "معلم",
+    "teacherRole": "فريق السنتر",
     "password": "كلمة المرور",
     "passwordPlaceholder": "أدخل كلمة المرور",
-    "loginAsTeacher": "تسجيل الدخول كمعلم",
+    "loginAsTeacher": "تسجيل الدخول",
     "loginAsStudent": "تسجيل الدخول كطالب",
     "signingIn": "جاري تسجيل الدخول...",
     "portalSubtitle": "إدارة الكورسات والطلاب والدروس والدفع بالحصة",
     "invalidCredentials": "رقم الهاتف أو كلمة المرور غير صحيحة.",
-    "teacherOnlyError": "هذه اللوحة مخصصة لحسابات المعلمين فقط."
+    "teacherOnlyError": "هذه اللوحة مخصصة لفريق السنتر: الإدارة والمدرسين والمساعدين."
   },
   "common": {
     "save": "حفظ التعديلات",
@@ -79,7 +82,9 @@
       "settings": "الإعدادات",
       "homeworks": "الواجبات",
       "quizzes": "الاختبارات",
-      "questions": "بنك الأسئلة"
+      "questions": "بنك الأسئلة",
+      "overview": "نظرة عامة",
+      "teachers": "المدرسون والمساعدون"
     },
     "settings": {
       "title": "إعدادات المستويات الدراسية",
@@ -182,7 +187,14 @@
       "notEnrolled": "غير مسجل",
       "allLevels": "كل المستويات",
       "allCourses": "كل الكورسات",
-      "allStatuses": "كل الحالات"
+      "allStatuses": "كل الحالات",
+      "linkedExisting": "هذا الرقم مسجل لطالب بالفعل، وتمت إضافته إلى قائمتك.",
+      "removeFromList": "إزالة من قائمتي",
+      "removeFromListConfirm": "سيخرج هذا الطالب من قائمتك ومن كورساتك، ويبقى حسابه لدى المدرسين الآخرين:",
+      "filterTeacher": "تصفية حسب المدرس",
+      "allTeachers": "كل المدرسين",
+      "teachersLabel": "المدرسون",
+      "noTeacher": "بدون مدرس"
     },
     "lessons": {
       "addLesson": "درس جديد",
@@ -487,6 +499,67 @@
         "STUDENT_LIMIT_REACHED": "لقد وصلت إلى الحد الأقصى لعدد الطلاب في خطتك. تواصل مع الدعم لزيادته.",
         "QUESTION_LOCKED": "هذا السؤال مستخدم في عنصر لديه محاولات ولا يمكن تعديله."
       }
+    },
+    "center": {
+      "overviewTitle": "نظرة عامة على السنتر",
+      "overviewSubtitle": "أهم الأرقام لكل المدرسين والطلاب والكورسات",
+      "teachersKpi": "المدرسون",
+      "teachersKpiSub": "حسابات المدرسين النشطة",
+      "teachersKpiFact": "{n} مساعد يساعدونهم",
+      "studentsKpi": "الطلاب",
+      "studentsKpiSub": "المسجلون في السنتر",
+      "studentsKpiFact": "{blocked} محظور · {unassigned} بدون مدرس",
+      "coursesKpi": "الكورسات",
+      "coursesKpiSub": "لدى كل المدرسين",
+      "coursesKpiFact": "{n} درس إجمالًا",
+      "perTeacherTitle": "المدرسون بنظرة سريعة",
+      "colTeacher": "المدرس",
+      "colStudents": "الطلاب",
+      "colCourses": "الكورسات",
+      "colAssistants": "المساعدون",
+      "colCompletion": "نسبة التسليم",
+      "colPending": "بانتظار التصحيح",
+      "colLastLogin": "آخر دخول",
+      "never": "لم يدخل",
+      "staffTitle": "المدرسون والمساعدون",
+      "staffSubtitle": "أنشئ حسابات المدرسين والمساعدين، وعيّن المساعدين، وتحكم في الدخول",
+      "addStaff": "إضافة حساب",
+      "editStaff": "تعديل الحساب",
+      "roleLabel": "الدور",
+      "roleTeacher": "مدرس",
+      "roleAssistant": "مساعد",
+      "teachersGroup": "المدرسون",
+      "assistantsGroup": "المساعدون",
+      "worksFor": "يعمل لدى",
+      "assignTeachers": "تعيين المدرسين",
+      "noTeachersAssigned": "لم يُعيَّن لأي مدرس",
+      "noTeachersYet": "أضف مدرسًا أولًا.",
+      "staffCreated": "تم إنشاء الحساب.",
+      "block": "حظر",
+      "unblock": "إلغاء الحظر",
+      "blocked": "محظور",
+      "blockConfirm": "سيتم تسجيل خروج {name} ولن يستطيع الدخول حتى إلغاء الحظر. تبقى كورساته وطلابه كما هي.",
+      "unblockConfirm": "سيستطيع {name} الدخول مرة أخرى.",
+      "deleteConfirm": "سيتم حذف هذا الحساب:",
+      "deleteTeacherHint": "المدرس الذي لديه كورسات يمكن حظره فقط.",
+      "statsLine": "{students} طالب · {courses} كورس",
+      "manageTeachersTitle": "تعيين المدرسين",
+      "manageTeachersHint": "إزالة مدرس تُخرج الطالب أيضًا من كورسات هذا المدرس.",
+      "emptyStaffTitle": "لا يوجد مدرسون بعد",
+      "emptyStaffDesc": "أضف أول مدرس، ثم المساعدين الذين يساعدونه.",
+      "active": "نشط",
+      "newStudentsKpi": "طلاب جدد",
+      "newStudentsKpiSub": "انضموا هذا الشهر",
+      "newStudentsKpiFact": "{n} انضموا الشهر الماضي",
+      "atRiskKpi": "طلاب معرضون للتعثر",
+      "atRiskKpiSub": "متوسط أقل من {avg}% أو {missed}+ تقييمات فائتة",
+      "atRiskKpiFact": "الفائت = تقييمات أُغلقت ولم تُسلَّم",
+      "atRiskShowing": "عرض {shown} من {total}",
+      "noAtRisk": "لا يوجد طلاب معرضون للتعثر.",
+      "colStudent": "الطالب",
+      "colAverage": "المتوسط",
+      "colMissed": "الفائتة",
+      "colTeachers": "المدرسون"
     }
   }
 }

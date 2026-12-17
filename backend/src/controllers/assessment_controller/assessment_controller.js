@@ -14,9 +14,9 @@ function makeAssessmentController(kind) {
     remove: async (req, res) => sendSuccess(res, await svc.deleteAssessment(kind, req.params.id, req.user)),
     setQuestions: async (req, res) =>
       sendSuccess(res, await svc.setQuestions(kind, req.params.id, req.body, req.user)),
-    listSubmissions: async (req, res) => sendSuccess(res, await svc.listSubmissions(kind, req.params.id)),
+    listSubmissions: async (req, res) => sendSuccess(res, await svc.listSubmissions(kind, req.params.id, req.user)),
     getSubmission: async (req, res) =>
-      sendSuccess(res, await svc.getSubmission(kind, req.params.id, req.params.attemptId)),
+      sendSuccess(res, await svc.getSubmission(kind, req.params.id, req.params.attemptId, req.user)),
     saveGrades: async (req, res) =>
       sendSuccess(res, await svc.saveGrades(kind, req.params.id, req.params.attemptId, req.body, req.user)),
     start: async (req, res) => sendSuccess(res, await svc.startAssessment(kind, req.params.id, req.body, req.user)),

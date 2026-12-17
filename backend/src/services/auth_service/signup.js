@@ -1,46 +1,62 @@
 const bcrypt = require("bcryptjs");
-const { eq, and, isNull, count, sql, inArray } = require("drizzle-orm");
+const { eq, and, isNull, count, inArray } = require("drizzle-orm");
 const { db } = require("../../config/db");
-const { users, courses, courseStudents, levels, auditLogs, appSettings } = require("../../models");
+const { users, auditLogs, appSettings, teacherAssistants } = require("../../models");
 const { AppError } = require("../../errors/AppError");
 const { logger } = require("../../utils/logger");
-const { sanitizeUser, signAuthToken } = require("../../utils/authHelpers");
+const { sanitizeUser } = require("../../utils/authHelpers");
+const { linkStudentToTeacher } = require("../student_service/student");
 
-/**
- * Registers a new user ('student' or 'teacher') using phone number as primary identifier.
- * Creating a 'teacher' account requires either 0 existing teachers (initial bootstrap)
- * or an authenticated 'teacher' actor.
- */
-async function registerUser(payload, actorUser) {
-  const isActorTeacher = actorUser?.role === "teacher";
-
-  if (payload.role === "teacher" && !isActorTeacher) {
-    const [{ value: teacherCount }] = await db
-      .select({ value: count() })
-      .from(users)
-      .where(and(eq(users.role, "teacher"), isNull(users.deletedAt)));
-
-    if (Number(teacherCount) > 0) {
-      throw new AppError(
-        "INSUFFICIENT_PERMISSIONS",
-        "Only an authenticated teacher (admin) can create another teacher account.",
-        403
-      );
-    }
-  }
-
-  const [existingPhone] = await db
+/** Throws unless every id is an active teacher. */
+async function assertTeachers(exec, teacherIds) {
+  if (!teacherIds.length) return;
+  const found = await exec
     .select({ id: users.id })
     .from(users)
-    .where(eq(users.phone, payload.phone))
-    .limit(1);
+    .where(and(inArray(users.id, teacherIds), eq(users.role, "teacher"), isNull(users.deletedAt)));
+  if (found.length !== teacherIds.length) throw new AppError("TEACHER_NOT_FOUND", "Some teachers do not exist.", 400);
+}
+
+/**
+ * Creates an account (phone is the login). There is no public self-signup.
+ * - Center: may create teachers, assistants (linked to payload.teacherIds) and students (linked to payload.teacherIds).
+ * - Teacher/assistant: may create students only, linked to their teacher. If the phone already
+ *   belongs to a center student, that student is linked instead of creating a duplicate.
+ */
+async function registerUser(payload, actorUser) {
+  const isCenter = actorUser.role === "center";
+  if (!isCenter && payload.role !== "student") {
+    throw new AppError("INSUFFICIENT_PERMISSIONS", "Only the center admin can create teacher or assistant accounts.", 403);
+  }
+  // Staff always link to their own teacher; the center picks the teachers.
+  const teacherIds = isCenter ? [...new Set(payload.teacherIds || [])] : [actorUser.teacherId];
+  if (payload.role === "teacher" && isCenter && teacherIds.length) {
+    throw new AppError("VALIDATION_ERROR", "A teacher cannot be linked to teachers.", 400);
+  }
+
+  const [existingPhone] = await db.select().from(users).where(eq(users.phone, payload.phone)).limit(1);
 
   if (existingPhone) {
-    throw new AppError(
-      "PHONE_ALREADY_EXISTS",
-      "An account with this phone number already exists.",
-      409
-    );
+    const canLink = payload.role === "student" && existingPhone.role === "student" && !existingPhone.deletedAt;
+    if (!canLink) {
+      throw new AppError("PHONE_ALREADY_EXISTS", "An account with this phone number already exists.", 409);
+    }
+    await assertTeachers(db, teacherIds);
+    const autoEnrolledCourses = await db.transaction(async (tx) => {
+      const enrolled = [];
+      for (const teacherId of teacherIds) enrolled.push(...(await linkStudentToTeacher(tx, existingPhone, teacherId)));
+      await tx.insert(auditLogs).values({
+        entityName: "teacher_students",
+        entityId: existingPhone.id,
+        action: "LINK_EXISTING_STUDENT",
+        actorId: actorUser.id,
+        afterData: { teacherIds },
+        notes: `Existing student ${existingPhone.phone} linked by ${actorUser.role}`,
+      });
+      return enrolled;
+    });
+    logger.info({ userId: existingPhone.id, teacherIds, by: actorUser.id }, "Existing student linked");
+    return { user: sanitizeUser(existingPhone), autoEnrolledCourses, linkedExisting: true };
   }
 
   if (payload.email) {
@@ -51,14 +67,11 @@ async function registerUser(payload, actorUser) {
       .limit(1);
 
     if (existingEmail) {
-      throw new AppError(
-        "EMAIL_ALREADY_EXISTS",
-        "An account with this email already exists.",
-        409
-      );
+      throw new AppError("EMAIL_ALREADY_EXISTS", "An account with this email already exists.", 409);
     }
   }
 
+  await assertTeachers(db, teacherIds);
   const passwordHash = await bcrypt.hash(payload.password, 10);
 
   const { createdUser, autoEnrolledCourses } = await db.transaction(async (tx) => {
@@ -84,87 +97,35 @@ async function registerUser(payload, actorUser) {
         email: payload.email ?? null,
         passwordHash,
         role: payload.role,
-        level: payload.role === "teacher" ? null : payload.level?.trim() || null,
+        level: payload.role === "student" ? payload.level?.trim() || null : null,
       })
       .returning();
 
-    let enrolledCourses = [];
-    if (inserted.role === "student" && inserted.level) {
-      const normalizedLevel = inserted.level.trim().toLowerCase();
-      const levelCandidates = new Set([normalizedLevel]);
-
-      const [matchedLevel] = await tx
-        .select()
-        .from(levels)
-        .where(
-          sql`lower(trim(${levels.nameEn})) = ${normalizedLevel} OR lower(trim(${levels.nameAr})) = ${normalizedLevel}`
-        )
-        .limit(1);
-
-      if (matchedLevel) {
-        levelCandidates.add(matchedLevel.nameEn.trim().toLowerCase());
-        levelCandidates.add(matchedLevel.nameAr.trim().toLowerCase());
-      }
-
-      const candidateList = Array.from(levelCandidates);
-      const matchingCourses = await tx
-        .select({ id: courses.id, name: courses.name })
-        .from(courses)
-        .where(
-          and(
-            isNull(courses.deletedAt),
-            inArray(sql`lower(trim(${courses.level}))`, candidateList)
-          )
-        );
-
-      if (matchingCourses.length > 0) {
-        await tx
-          .insert(courseStudents)
-          .values(
-            matchingCourses.map((course) => ({
-              courseId: course.id,
-              studentId: inserted.id,
-              completedLessons: [],
-            }))
-          )
-          .onConflictDoNothing();
-        enrolledCourses = matchingCourses;
-      }
+    const enrolled = [];
+    if (inserted.role === "student") {
+      for (const teacherId of teacherIds) enrolled.push(...(await linkStudentToTeacher(tx, inserted, teacherId)));
+    } else if (inserted.role === "assistant" && teacherIds.length) {
+      await tx.insert(teacherAssistants).values(teacherIds.map((teacherId) => ({ teacherId, assistantId: inserted.id })));
     }
 
-    if (isActorTeacher) {
-      await tx.insert(auditLogs).values({
-        entityName: "users",
-        entityId: inserted.id,
-        action: "TEACHER_CREATE_ACCOUNT",
-        actorId: actorUser.id,
-        afterData: sanitizeUser(inserted),
-        notes: `Account created with role '${inserted.role}' by teacher (auto-enrolled in ${enrolledCourses.length} courses)`,
-      });
-    }
+    await tx.insert(auditLogs).values({
+      entityName: "users",
+      entityId: inserted.id,
+      action: "CREATE_ACCOUNT",
+      actorId: actorUser.id,
+      afterData: { ...sanitizeUser(inserted), teacherIds },
+      notes: `Account created with role '${inserted.role}' by ${actorUser.role} (auto-enrolled in ${enrolled.length} courses)`,
+    });
 
-    return { createdUser: inserted, autoEnrolledCourses: enrolledCourses };
+    return { createdUser: inserted, autoEnrolledCourses: enrolled };
   });
 
-  const isSelfSignup = !isActorTeacher;
-  const token = isSelfSignup ? signAuthToken(createdUser) : null;
-
   logger.info(
-    {
-      userId: createdUser.id,
-      role: createdUser.role,
-      autoEnrolledCount: autoEnrolledCourses.length,
-      createdBy: actorUser?.id || "self",
-    },
+    { userId: createdUser.id, role: createdUser.role, autoEnrolledCount: autoEnrolledCourses.length, createdBy: actorUser.id },
     "Account registered"
   );
 
-  return {
-    user: sanitizeUser(createdUser),
-    autoEnrolledCourses,
-    token,
-    isSelfSignup,
-  };
+  return { user: sanitizeUser(createdUser), autoEnrolledCourses, linkedExisting: false };
 }
 
 module.exports = { registerUser };

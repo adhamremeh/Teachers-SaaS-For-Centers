@@ -6,7 +6,7 @@ import { ArrowRight, Earth, Eye, EyeOff, GraduationCap, Lock, Phone } from "luci
 import StatusBadge from "@/core/components/StatusBadge";
 import ThemeToggle from "@/core/components/ThemeToggle";
 import { ApiClientError } from "@/core/services/api";
-import { loginTeacher, logoutTeacher } from "@/feature/login/services/loginService";
+import { DASHBOARD_ROLES, homeTabFor, loginTeacher, logoutTeacher } from "@/feature/login/services/loginService";
 import { useTranslations } from "@/i18n/use-translations";
 
 export default function Login() {
@@ -40,12 +40,13 @@ export default function Login() {
     setErrorMessage(null);
     try {
       const response = await loginTeacher(trimmedPhone, password);
-      if (response.data.user.role !== "teacher") {
+      const { role } = response.data.user;
+      if (!DASHBOARD_ROLES.includes(role)) {
         await logoutTeacher().catch(() => {});
         setErrorMessage(t.login.teacherOnlyError);
         return;
       }
-      router.push(`/${currentLocale}/admin/courses`);
+      router.push(`/${currentLocale}/admin/${homeTabFor(role)}`);
     } catch (err) {
       if (err instanceof ApiClientError) {
         setErrorMessage(err.message);

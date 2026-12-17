@@ -64,6 +64,10 @@ async function updateLevel(id, payload) {
   return updated;
 }
 
+/**
+ * Deletes a level. Courses belong to teachers, so the center cannot wipe them through a
+ * level: deletion is refused while any active course still uses the level.
+ */
 async function deleteLevel(id) {
   const existing = await findLevelOrThrow(id);
   const candidates = [
@@ -71,23 +75,17 @@ async function deleteLevel(id) {
     existing.nameAr.trim().toLowerCase(),
   ];
 
-  const deletedCoursesCount = await db.transaction(async (tx) => {
-    const deletedCourses = await tx
-      .update(courses)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(
-        and(
-          isNull(courses.deletedAt),
-          inArray(sql`lower(trim(${courses.level}))`, candidates)
-        )
-      )
-      .returning({ id: courses.id });
+  const [inUse] = await db
+    .select({ id: courses.id })
+    .from(courses)
+    .where(and(isNull(courses.deletedAt), inArray(sql`lower(trim(${courses.level}))`, candidates)))
+    .limit(1);
+  if (inUse) {
+    throw new AppError("LEVEL_HAS_COURSES", "Teachers still have courses at this level. They must move or delete them first.", 409);
+  }
 
-    await tx.delete(levels).where(eq(levels.id, id));
-    return deletedCourses.length;
-  });
-
-  return { id, deletedCoursesCount };
+  await db.delete(levels).where(eq(levels.id, id));
+  return { id, deletedCoursesCount: 0 };
 }
 
 module.exports = {

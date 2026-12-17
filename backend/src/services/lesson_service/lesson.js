@@ -48,9 +48,9 @@ function contentTypesOf(sections) {
  *   and includes { isCompleted } per lesson.
  */
 async function listCourseLessons(courseId, user) {
-  await findActiveCourseOrThrow(courseId);
+  await findActiveCourseOrThrow(courseId, user);
 
-  if (user.role === "teacher") {
+  if (user.role !== "student") {
     return db
       .select()
       .from(lessons)
@@ -98,9 +98,9 @@ async function listCourseLessons(courseId, user) {
  */
 async function getLessonById(lessonId, user) {
   const lesson = await findLessonOrThrow(lessonId);
-  await findActiveCourseOrThrow(lesson.courseId);
+  await findActiveCourseOrThrow(lesson.courseId, user);
 
-  if (user.role === "teacher") {
+  if (user.role !== "student") {
     return lesson;
   }
 
@@ -124,7 +124,7 @@ async function getLessonById(lessonId, user) {
  * Creates a new lesson inside a course (Teacher/Admin).
  */
 async function createLesson(courseId, data, teacherUser) {
-  const course = await findActiveCourseOrThrow(courseId);
+  const course = await findActiveCourseOrThrow(courseId, teacherUser);
 
   const created = await db.transaction(async (tx) => {
     const [lesson] = await tx
@@ -160,7 +160,7 @@ async function createLesson(courseId, data, teacherUser) {
  */
 async function updateLesson(lessonId, data, teacherUser) {
   const existing = await findLessonOrThrow(lessonId);
-  await findActiveCourseOrThrow(existing.courseId);
+  await findActiveCourseOrThrow(existing.courseId, teacherUser);
 
   const updates = { updatedAt: new Date() };
   if (data.name !== undefined) updates.name = data.name;
@@ -197,7 +197,7 @@ async function updateLesson(lessonId, data, teacherUser) {
  */
 async function deleteLesson(lessonId, teacherUser) {
   const existing = await findLessonOrThrow(lessonId);
-  await findActiveCourseOrThrow(existing.courseId);
+  await findActiveCourseOrThrow(existing.courseId, teacherUser);
 
   await db.transaction(async (tx) => {
     await tx.delete(lessons).where(eq(lessons.id, lessonId));

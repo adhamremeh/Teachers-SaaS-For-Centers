@@ -1,35 +1,37 @@
+name: teachers_saas_for_centers
+
 services:
   db:
     image: postgres:16-alpine
-    container_name: teachers_saas-db
+    container_name: teachers_saas_for_centers-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-teachers_saas}
+      POSTGRES_DB: ${POSTGRES_DB:-teachers_saas_for_centers}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
-      - "${POSTGRES_PORT:-5434}:5432"
+      - "${POSTGRES_PORT:-5435}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-teachers_saas}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-teachers_saas_for_centers}"]
       interval: 5s
       timeout: 5s
       retries: 10
     networks:
-      - teachers_saas_network
+      - teachers_saas_for_centers_network
 
   minio:
     image: ${MINIO_IMAGE:-pgsty/silo:latest}
-    container_name: teachers_saas-minio
+    container_name: teachers_saas_for_centers-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     ports:
-      - "${MINIO_PORT:-9002}:9000"
-      - "${MINIO_CONSOLE_PORT:-9003}:9001"
+      - "${MINIO_PORT:-9004}:9000"
+      - "${MINIO_CONSOLE_PORT:-9005}:9001"
     volumes:
       - miniodata:/data
     healthcheck:
@@ -38,15 +40,15 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - teachers_saas_network
+      - teachers_saas_for_centers_network
 
 volumes:
   pgdata:
-    name: teachers_saas_pgdata
+    name: teachers_saas_for_centers_pgdata
   miniodata:
-    name: teachers_saas_miniodata
+    name: teachers_saas_for_centers_miniodata
 
 networks:
-  teachers_saas_network:
-    name: teachers_saas_network
+  teachers_saas_for_centers_network:
+    name: teachers_saas_for_centers_network
     driver: bridge

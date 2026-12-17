@@ -1,7 +1,7 @@
 const { Router } = require("express");
 const { asyncHandler } = require("../middleware/asyncHandler");
 const { validate } = require("../middleware/validate");
-const { authenticate, requireTeacher } = require("../middleware/authMiddleware");
+const { authenticate, denyCenter, requireTeacher } = require("../middleware/authMiddleware");
 const {
   lessonIdParamSchema,
   updateLessonSchema,
@@ -15,7 +15,7 @@ const {
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, denyCenter);
 
 // Student & Teacher Lesson View (students must be enrolled)
 router.get("/:id", validate({ params: lessonIdParamSchema }), asyncHandler(getLesson));

@@ -136,10 +136,16 @@ async function runCleanupMutationTests(runner, ctx) {
     assert.strictEqual(after.status, 404);
   });
 
-  await runner.test("DELETE /api/students/:id soft-deletes student & prevents subsequent login", async () => {
-    const del = await runner.request(`/api/students/${studentUser.id}`, {
+  await runner.test("DELETE /api/students/:id is center-only; center soft-deletes student & prevents subsequent login", async () => {
+    const asTeacher = await runner.request(`/api/students/${studentUser.id}`, {
       method: "DELETE",
       cookie: teacherCookie,
+    });
+    assert.strictEqual(asTeacher.status, 403);
+
+    const del = await runner.request(`/api/students/${studentUser.id}`, {
+      method: "DELETE",
+      cookie: ctx.centerCookie,
     });
     assert.strictEqual(del.status, 200);
 

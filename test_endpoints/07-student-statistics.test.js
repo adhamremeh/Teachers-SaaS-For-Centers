@@ -35,9 +35,10 @@ async function runStudentStatisticsTests(runner, ctx) {
     const asTeacher = await req("/api/statistics/me", { cookie: T });
     assert.strictEqual(asTeacher.status, 403);
 
-    const su = await req("/api/auth/signup", { method: "POST", body: { name: "Stats Student", phone, password: "password123", level: "1st Prep" } });
+    const su = await req("/api/auth/signup", { method: "POST", cookie: T, body: { name: "Stats Student", phone, password: "password123", level: "1st Prep" } });
     assert.strictEqual(su.status, 201);
-    F = { id: su.data.data.user.id, cookie: su.authCookie };
+    const lg = await req("/api/auth/login", { method: "POST", body: { phone, password: "password123" } });
+    F = { id: su.data.data.user.id, cookie: lg.authCookie };
     const en = await req(`/api/courses/${testCourseId}/enroll`, { method: "POST", cookie: T, body: { studentId: F.id } });
     assert.strictEqual(en.status, 201);
 

@@ -3,10 +3,16 @@
 Dev/test accounts created while QA-testing both sites. Local database only.
 
 ## Teacher dashboard (http://localhost:3003)
-| Role | Name | Phone | Password |
+Seed accounts (`npm run db:seed`), all with password `password123`:
+
+| Role | Name | Phone | Notes |
 |---|---|---|---|
-| Teacher (admin) | Prof. Adham Remeh | 01001234567 | password123 (seed default) |
-| Assistant (role `teacher`) | مساعد أحمد سمير | 01287654321 | assist123 |
+| Center admin | LearnFlow Center | 01000000000 | Overview, teachers & assistants, all students, levels |
+| Teacher | Prof. Adham Remeh | 01001234567 | Owns the seeded courses; all seed students linked |
+| Teacher | Ms. Hana Fathy | 01009876543 | No content; Sara (01223456789) also linked |
+| Assistant | Mostafa Assistant | 01005556666 | Works for both teachers (switcher in the header) |
+
+The older QA data below predates the center roles; it is not in the `teachers_saas_for_centers` seed.
 
 ## Student site (http://localhost:3002) — all 3rd Prep, password `student123`
 | Name | Phone | State |

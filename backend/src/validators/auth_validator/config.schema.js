@@ -32,8 +32,21 @@ const updateProfileSchema = z.preprocess(
 
 const staffIdParamSchema = z.object({ id: z.string().uuid("Invalid user ID format") });
 
+const updateStaffSchema = z.preprocess(
+  mapNumberAlias,
+  z.object({
+    name: z.string().trim().min(2).max(255).optional(),
+    phone: phoneSchema.optional(),
+    email: z.string().trim().email().toLowerCase().nullable().optional(),
+  })
+);
+
+const teacherIdsSchema = z.object({ teacherIds: z.array(z.string().uuid()).max(50) });
+
 module.exports = {
   staffIdParamSchema,
+  updateStaffSchema,
+  teacherIdsSchema,
   adminResetPasswordSchema,
   changePasswordSchema,
   updateProfileSchema,

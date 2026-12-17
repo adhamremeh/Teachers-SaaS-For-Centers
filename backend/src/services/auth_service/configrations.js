@@ -1,7 +1,7 @@
 const bcrypt = require("bcryptjs");
 const { eq, and, ne, isNull, sql } = require("drizzle-orm");
 const { db } = require("../../config/db");
-const { users, auditLogs } = require("../../models");
+const { users, auditLogs, teacherStudents } = require("../../models");
 const { AppError } = require("../../errors/AppError");
 const { logger } = require("../../utils/logger");
 const { sanitizeUser } = require("../../utils/authHelpers");
@@ -29,7 +29,7 @@ async function updatePasswordWithAudit(targetUserId, newPassword, auditMeta) {
 }
 
 /**
- * Teacher (Admin) resets any user's password by userId, phone, or email.
+ * Center resets any user's password; teachers/assistants only their linked students'.
  */
 async function resetPasswordByTeacher({ userId, phone, email, newPassword }, actorUser) {
   const condition = userId
@@ -48,10 +48,23 @@ async function resetPasswordByTeacher({ userId, phone, email, newPassword }, act
     throw new AppError("USER_NOT_FOUND", "Target user account not found.", 404);
   }
 
+  // Staff may only reset passwords of students linked to their teacher.
+  if (actorUser.role !== "center") {
+    const [link] =
+      targetUser.role === "student"
+        ? await db
+            .select({ id: teacherStudents.id })
+            .from(teacherStudents)
+            .where(and(eq(teacherStudents.studentId, targetUser.id), eq(teacherStudents.teacherId, actorUser.teacherId)))
+            .limit(1)
+        : [];
+    if (!link) throw new AppError("USER_NOT_FOUND", "Target user account not found.", 404);
+  }
+
   await updatePasswordWithAudit(targetUser.id, newPassword, {
     action: "ADMIN_RESET_PASSWORD",
     actorId: actorUser.id,
-    notes: `Password reset by teacher (${actorUser.phone})`,
+    notes: `Password reset by ${actorUser.role} (${actorUser.phone})`,
   });
 
   logger.info(

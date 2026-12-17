@@ -1,7 +1,7 @@
 const { Router } = require("express");
 const { asyncHandler } = require("../middleware/asyncHandler");
 const { validate } = require("../middleware/validate");
-const { authenticate, requireTeacher } = require("../middleware/authMiddleware");
+const { authenticate, denyCenter, requireTeacher } = require("../middleware/authMiddleware");
 const {
   listCoursesQuerySchema,
   courseIdParamSchema,
@@ -43,7 +43,7 @@ const homeworkController = makeAssessmentController("homework");
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, denyCenter);
 
 // Shared Course Endpoints (Role-aware: Teacher sees all, Student sees enrolled only)
 router.get("/", validate({ query: listCoursesQuerySchema }), asyncHandler(listCourses));

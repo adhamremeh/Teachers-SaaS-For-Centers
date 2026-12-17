@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, KeyRound, Pencil, Mail, Phone, Trash2 } from "lucide-react";
+import { Ban, CircleCheck, KeyRound, Pencil, Mail, Phone, Trash2, UserCog, UserMinus } from "lucide-react";
 import type { Level, Student } from "@/core/models/types";
 import StatusBadge from "@/core/components/StatusBadge";
 import { useTranslations } from "@/i18n/use-translations";
@@ -11,7 +11,12 @@ type StudentCardProps = {
   onEdit: (student: Student) => void;
   onResetPassword: (student: Student) => void;
   onRemove: (student: Student) => void;
-  onToggleBlock: (student: Student) => void;
+  /** Teacher/assistant: remove removes from their list only. Center: remove deletes the account. */
+  removeMode?: "delete" | "unlink";
+  /** Center only. */
+  onToggleBlock?: (student: Student) => void;
+  /** Center only. */
+  onManageTeachers?: (student: Student) => void;
 };
 
 export default function StudentCard({
@@ -21,7 +26,9 @@ export default function StudentCard({
   onEdit,
   onResetPassword,
   onRemove,
+  removeMode = "delete",
   onToggleBlock,
+  onManageTeachers,
 }: StudentCardProps) {
   const t = useTranslations();
   const initial = (student.name || "S").trim().charAt(0).toUpperCase();
@@ -58,6 +65,14 @@ export default function StudentCard({
                 <span className="truncate">{student.email}</span>
               </span>
             ) : null}
+            {student.teachers ? (
+              <span className="inline-flex items-center gap-1.5">
+                <UserCog className="h-3.5 w-3.5 text-slate-400" />
+                <span dir="auto" className="truncate">
+                  {student.teachers.length ? student.teachers.map((x) => x.name).join(" · ") : t.admin.students.noTeacher}
+                </span>
+              </span>
+            ) : null}
           </div>
         </div>
       </div>
@@ -81,6 +96,18 @@ export default function StudentCard({
           <span>{t.admin.students.resetPassword}</span>
         </button>
 
+        {onManageTeachers ? (
+          <button
+            type="button"
+            onClick={() => onManageTeachers(student)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:cursor-pointer active:scale-95 hover:bg-slate-50 dark:border-hairline dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            <UserCog className="h-3.5 w-3.5 text-primary dark:text-blue-400" />
+            <span>{t.admin.students.teachersLabel}</span>
+          </button>
+        ) : null}
+
+        {onToggleBlock ? (
         <button
           type="button"
           onClick={() => onToggleBlock(student)}
@@ -93,14 +120,16 @@ export default function StudentCard({
           )}
           <span>{student.blockedAt ? t.admin.students.unblock : t.admin.students.block}</span>
         </button>
+        ) : null}
 
         <button
           type="button"
           onClick={() => onRemove(student)}
           className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600 transition-colors hover:cursor-pointer active:scale-95 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-900/60"
-          aria-label={t.admin.students.removeStudent}
+          aria-label={removeMode === "unlink" ? t.admin.students.removeFromList : t.admin.students.removeStudent}
+          title={removeMode === "unlink" ? t.admin.students.removeFromList : t.admin.students.removeStudent}
         >
-          <Trash2 className="h-3.5 w-3.5" />
+          {removeMode === "unlink" ? <UserMinus className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
         </button>
       </div>
     </article>

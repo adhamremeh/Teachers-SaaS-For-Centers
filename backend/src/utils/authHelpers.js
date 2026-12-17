@@ -2,7 +2,8 @@ const jwt = require("jsonwebtoken");
 const { env } = require("../config/env");
 
 // Separate cookies per role: both apps share the "localhost" cookie jar (ports don't isolate cookies).
-const COOKIE_BY_ROLE = { teacher: "teacher_token", student: "student_token" };
+// Center, teacher and assistant all use the dashboard app, so they share its cookie.
+const COOKIE_BY_ROLE = { teacher: "teacher_token", assistant: "teacher_token", center: "teacher_token", student: "student_token" };
 const APP_HEADER = "x-app";
 
 /**
@@ -61,7 +62,7 @@ function setAuthCookie(res, token, role) {
 /** Cookie names of the app named in the X-App header, or all of them when absent. */
 function appCookieNames(req) {
   const app = req.headers[APP_HEADER];
-  return COOKIE_BY_ROLE[app] ? [COOKIE_BY_ROLE[app]] : Object.values(COOKIE_BY_ROLE);
+  return COOKIE_BY_ROLE[app] ? [COOKIE_BY_ROLE[app]] : [...new Set(Object.values(COOKIE_BY_ROLE))];
 }
 
 /** Tokens that a logout from this request would clear. */

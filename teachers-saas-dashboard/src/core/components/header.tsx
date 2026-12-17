@@ -6,11 +6,13 @@ import {
   CircleHelp,
   Earth,
   GraduationCap,
+  LayoutDashboard,
   LogOut,
   Medal,
   Menu,
   Paperclip,
   Settings,
+  UserCog,
   UserRound,
   Users,
   X,
@@ -19,10 +21,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "@/i18n/use-translations";
-import { getCurrentTeacher, logoutTeacher, type AuthUser } from "@/feature/login/services/loginService";
-import type { AdminSection } from "@/feature/admin/admin_home/components/AdminTabBar";
+import { homeTabFor, logoutTeacher } from "@/feature/login/services/loginService";
+import { sectionsFor, type AdminSection } from "@/feature/admin/admin_home/components/AdminTabBar";
 import ThemeToggle from "./ThemeToggle";
-import { usePendingGrading } from "@/core/hooks";
+import { useCurrentUser, usePendingGrading } from "@/core/hooks";
+import { ACTIVE_TEACHER_KEY } from "@/core/services/api";
 
 type HeaderProps = {
   activeTab?: AdminSection;
@@ -31,12 +34,19 @@ type HeaderProps = {
 
 export default function Header({ activeTab, onTabChange }: HeaderProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [teacher, setTeacher] = useState<AuthUser | null>(null);
+  const teacher = useCurrentUser();
   const [loggingOut, setLoggingOut] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations();
-  const pending = usePendingGrading();
+  const isCenter = teacher?.role === "center";
+  const pending = usePendingGrading(!!teacher && !isCenter);
+  const homeTab = homeTabFor(teacher?.role);
+  const badgeLabel = isCenter
+    ? t.header.centerBadge
+    : teacher?.role === "assistant"
+      ? t.header.assistantBadge
+      : t.header.adminBadge;
   const countFor = (key: AdminSection) =>
     key === "homeworks" ? pending?.homeworks ?? 0 : key === "quizzes" ? pending?.quizzes ?? 0 : 0;
   const badge = (key: AdminSection) => {
@@ -61,7 +71,11 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
 
   const resolvedTab: AdminSection =
     activeTab ||
-    (pathname.includes("/admin/students")
+    (pathname.includes("/admin/overview")
+      ? "overview"
+      : pathname.includes("/admin/teachers")
+        ? "teachers"
+        : pathname.includes("/admin/students")
       ? "students"
       : pathname.includes("/admin/course/") || pathname.includes("/admin/lesson/")
         ? "courses"
@@ -75,9 +89,11 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
           ? "statistics"
           : pathname.includes("/admin/settings")
             ? "settings"
-            : "courses");
+            : homeTab);
 
-  const navItems: { key: AdminSection; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
+  const allNavItems: { key: AdminSection; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
+    { key: "overview", label: t.admin.tabs.overview, icon: LayoutDashboard },
+    { key: "teachers", label: t.admin.tabs.teachers, icon: UserCog },
     { key: "courses", label: t.admin.tabs.courses, icon: BookOpen },
     { key: "students", label: t.admin.tabs.students, icon: Users },
     { key: "homeworks", label: t.admin.tabs.homeworks, icon: Paperclip },
@@ -86,22 +102,35 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
     { key: "statistics", label: t.admin.tabs.statistics, icon: ChartColumn },
     { key: "settings", label: t.admin.tabs.settings, icon: Settings },
   ];
+  // Until the user is known, show no tabs rather than the wrong role's tabs.
+  const allowed = teacher ? sectionsFor(teacher.role) : [];
+  const navItems = allNavItems
+    .filter((item) => allowed.includes(item.key))
+    .sort((a, b) => allowed.indexOf(a.key) - allowed.indexOf(b.key));
 
-  useEffect(() => {
-    let active = true;
-    getCurrentTeacher()
-      .then((res) => {
-        if (active && res.data?.user) {
-          setTeacher(res.data.user);
-        }
-      })
-      .catch(() => {
-        // Session check fails gracefully if unauthenticated
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  // Assistant working for several teachers: pick whose space to work in. Reload so every view refetches.
+  const teacherOptions = teacher?.role === "assistant" ? teacher.teachers ?? [] : [];
+  function switchTeacher(id: string) {
+    window.localStorage.setItem(ACTIVE_TEACHER_KEY, id);
+    window.location.reload();
+  }
+  const teacherSwitcher =
+    teacherOptions.length > 1 ? (
+      <label className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-hairline bg-sunken px-2.5 py-1.5 text-xs font-medium text-ink-2">
+        <span className="whitespace-nowrap text-ink-3">{t.header.workingFor}</span>
+        <select
+          value={teacher?.teacherId ?? ""}
+          onChange={(e) => switchTeacher(e.target.value)}
+          className="max-w-40 truncate bg-transparent text-xs font-medium text-ink outline-none hover:cursor-pointer"
+        >
+          {teacherOptions.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name}
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : null;
 
   // Sliding pill behind the active tab: positioned by DOM mutation (no state, no re-render).
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -131,7 +160,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
     box.querySelectorAll("[role=tab]").forEach((el) => ro.observe(el));
     void document.fonts?.ready.then(place);
     return () => ro.disconnect();
-  }, [resolvedTab, currentLocale, onTabChange]);
+  }, [resolvedTab, currentLocale, onTabChange, navItems.length]);
 
   function switchLanguage() {
     pathSegments[1] = currentLocale === "ar" ? "en" : "ar";
@@ -167,15 +196,19 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
         className="flex w-full items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8"
       >
         {/* Brand */}
-        <Link href={`/${currentLocale}/admin/courses`} className="flex shrink-0 items-center gap-3">
+        <Link href={`/${currentLocale}/admin/${homeTab}`} className="flex shrink-0 items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-control bg-primary">
             <GraduationCap className="h-5 w-5 text-white" strokeWidth={1.5} />
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-ink sm:text-base">{t.header.teacherName}</span>
+              <span className="text-sm font-medium text-ink sm:text-base">
+                {teacher?.role === "assistant"
+                  ? teacherOptions.find((o) => o.id === teacher.teacherId)?.name ?? teacher.name
+                  : teacher?.name ?? "LearnFlow"}
+              </span>
             </div>
-            <span className="hidden text-xs text-ink-3 2xl:block">{t.header.adminBadge}</span>
+            <span className="hidden text-xs text-ink-3 2xl:block">{badgeLabel}</span>
           </div>
         </Link>
 
@@ -239,6 +272,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
 
         {/* Desktop Right Controls */}
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
+          {teacherSwitcher}
           {teacher ? (
             <div className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-hairline bg-sunken px-3 py-2 text-xs font-medium text-ink-2">
               <UserRound className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />
@@ -322,6 +356,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
               );
             })}
 
+            {teacherSwitcher ? <div className="mt-2">{teacherSwitcher}</div> : null}
             <div className="mt-2 flex items-center justify-between border-t border-hairline pt-3">
               {teacher ? (
                 <span className="text-xs text-ink-3">

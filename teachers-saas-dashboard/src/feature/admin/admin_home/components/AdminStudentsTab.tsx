@@ -23,14 +23,22 @@ import {
   fetchAdminCourses,
   fetchAdminStudents,
   fetchLevels,
+  fetchStaff,
   resetUserPassword,
+  setStudentTeachers,
   unblockStudent,
+  unlinkStudent,
   updateStudentAccount,
 } from "../services/adminHomeService";
 import StudentCard from "./cards/StudentCard";
+import TeacherChecklist from "./TeacherChecklist";
 
 
-export default function AdminStudentsTab() {
+/**
+ * Students list. Teacher/assistant: their linked students, "remove from my list".
+ * Center: every student, linked teachers, block / delete.
+ */
+export default function AdminStudentsTab({ isCenter }: { isCenter: boolean }) {
   const t = useTranslations();
   const toast = useToast();
   const pathname = usePathname();
@@ -44,6 +52,12 @@ export default function AdminStudentsTab() {
   const [levelFilter, setLevelFilter] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | "active" | "blocked">("");
+  const [teacherFilter, setTeacherFilter] = useState("");
+  const [teachers, setTeachers] = useState<{ id: string; name: string }[]>([]);
+  const [newTeacherIds, setNewTeacherIds] = useState<string[]>([]);
+  // Center: assign teachers modal
+  const [manageTarget, setManageTarget] = useState<Student | null>(null);
+  const [manageIds, setManageIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,28 +109,31 @@ export default function AdminStudentsTab() {
     setLoading(true);
     setError(null);
     try {
-      const [studentsRes, coursesRes, levelsRes] = await Promise.all([
+      const [studentsRes, coursesRes, levelsRes, staffRes] = await Promise.all([
         fetchAdminStudents({
           limit: 100,
           search: search.trim() || undefined,
           levelId: levelFilter || undefined,
-          courseId: courseFilter || undefined,
+          courseId: isCenter ? undefined : courseFilter || undefined,
+          teacherId: isCenter ? teacherFilter || undefined : undefined,
           status: statusFilter || undefined,
         }),
-        fetchAdminCourses({ limit: 100 }),
+        isCenter ? { data: [] as Course[] } : fetchAdminCourses({ limit: 100 }),
         fetchLevels().catch(() => ({ data: [] as Level[] })),
+        isCenter ? fetchStaff() : null,
       ]);
       setStudents(studentsRes.data || []);
       const m = studentsRes.meta;
       setSlots(m?.studentsMax != null ? { used: m.studentsUsed ?? 0, max: m.studentsMax } : null);
       setCourses(coursesRes.data || []);
       setLevels(levelsRes.data || []);
+      if (staffRes) setTeachers(staffRes.data.filter((u) => u.role === "teacher").map((u) => ({ id: u.id, name: u.name })));
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Failed to load students");
     } finally {
       setLoading(false);
     }
-  }, [search, levelFilter, courseFilter, statusFilter]);
+  }, [search, levelFilter, courseFilter, statusFilter, teacherFilter, isCenter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -131,6 +148,7 @@ export default function AdminStudentsTab() {
     setNewPhone("");
     setNewEmail("");
     setNewPassword("");
+    setNewTeacherIds(teacherFilter && teacherFilter !== "none" ? [teacherFilter] : []);
     setSelectedLevelOption(levels[0]?.nameEn ?? "");
     setAddOpen(true);
   }
@@ -146,6 +164,7 @@ export default function AdminStudentsTab() {
         email: newEmail.trim() || null,
         level: effectiveLevel || null,
         password: newPassword,
+        teacherIds: isCenter ? newTeacherIds : undefined,
       });
       setAddOpen(false);
       setNewName("");
@@ -153,7 +172,13 @@ export default function AdminStudentsTab() {
       setNewEmail("");
       setNewPassword("");
       const enrolledCount = res.data.autoEnrolledCourses?.length ?? 0;
-      toast.success(enrolledCount > 0 ? t.admin.students.autoEnrolledSuccess : t.common.toastCreated);
+      toast.success(
+        res.data.linkedExisting
+          ? t.admin.students.linkedExisting
+          : enrolledCount > 0
+            ? t.admin.students.autoEnrolledSuccess
+            : t.common.toastCreated,
+      );
       await loadData();
     } catch (err) {
       setModalError(
@@ -208,7 +233,7 @@ export default function AdminStudentsTab() {
     if (!removeTarget) return;
     setSubmitting(true);
     try {
-      await deleteStudentAccount(removeTarget.id);
+      await (isCenter ? deleteStudentAccount(removeTarget.id) : unlinkStudent(removeTarget.id));
       setRemoveTarget(null);
       toast.success(t.common.toastDeleted);
       await loadData();
@@ -232,6 +257,23 @@ export default function AdminStudentsTab() {
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Failed to update student");
       setBlockTarget(null);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSaveTeachers(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!manageTarget) return;
+    setSubmitting(true);
+    setModalError(null);
+    try {
+      await setStudentTeachers(manageTarget.id, manageIds);
+      setManageTarget(null);
+      toast.success(t.common.toastUpdated);
+      await loadData();
+    } catch (err) {
+      setModalError(err instanceof ApiClientError ? err.message : "Failed to update teachers");
     } finally {
       setSubmitting(false);
     }
@@ -293,20 +335,37 @@ export default function AdminStudentsTab() {
                 </option>
               ))}
             </select>
-            <select
-              value={courseFilter}
-              onChange={(e) => setCourseFilter(e.target.value)}
-              aria-label={t.admin.students.filterCourse}
-              className={filterSelectClass}
-            >
-              <option value="">{t.admin.students.allCourses}</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              <option value="none">{t.admin.students.notEnrolled}</option>
-            </select>
+            {isCenter ? (
+              <select
+                value={teacherFilter}
+                onChange={(e) => setTeacherFilter(e.target.value)}
+                aria-label={t.admin.students.filterTeacher}
+                className={filterSelectClass}
+              >
+                <option value="">{t.admin.students.allTeachers}</option>
+                {teachers.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+                <option value="none">{t.admin.students.noTeacher}</option>
+              </select>
+            ) : (
+              <select
+                value={courseFilter}
+                onChange={(e) => setCourseFilter(e.target.value)}
+                aria-label={t.admin.students.filterCourse}
+                className={filterSelectClass}
+              >
+                <option value="">{t.admin.students.allCourses}</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+                <option value="none">{t.admin.students.notEnrolled}</option>
+              </select>
+            )}
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as "" | "active" | "blocked")}
@@ -368,7 +427,17 @@ export default function AdminStudentsTab() {
                 setResetTarget(s);
               }}
               onRemove={(s) => setRemoveTarget(s)}
-              onToggleBlock={(s) => setBlockTarget(s)}
+              removeMode={isCenter ? "delete" : "unlink"}
+              onToggleBlock={isCenter ? (s) => setBlockTarget(s) : undefined}
+              onManageTeachers={
+                isCenter
+                  ? (s) => {
+                      setModalError(null);
+                      setManageIds((s.teachers ?? []).map((x) => x.id));
+                      setManageTarget(s);
+                    }
+                  : undefined
+              }
             />
           ))}
         </div>
@@ -425,7 +494,16 @@ export default function AdminStudentsTab() {
             </div>
           </div>
 
-          {effectiveLevel ? (
+          {isCenter ? (
+            <TeacherChecklist
+              teachers={teachers}
+              value={newTeacherIds}
+              onChange={setNewTeacherIds}
+              label={t.admin.students.teachersLabel}
+            />
+          ) : null}
+
+          {effectiveLevel && !isCenter ? (
             <div className="flex items-start gap-2.5 rounded-xl border border-primary-border bg-primary-bg/70 px-3.5 py-2.5 text-xs text-primary-dark dark:border-primary/30 dark:bg-primary/15 dark:text-blue-300">
               <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-blue-400" />
               <div className="flex flex-col gap-0.5">
@@ -569,12 +647,12 @@ export default function AdminStudentsTab() {
       <AdminModal
         open={Boolean(removeTarget)}
         onClose={() => setRemoveTarget(null)}
-        title={t.admin.students.removeStudent}
+        title={isCenter ? t.admin.students.removeStudent : t.admin.students.removeFromList}
         maxWidthClass="max-w-md"
       >
         <div className="flex flex-col gap-5">
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            {t.admin.students.removeConfirm}{" "}
+            {isCenter ? t.admin.students.removeConfirm : t.admin.students.removeFromListConfirm}{" "}
             <strong className="text-slate-900 dark:text-white">{removeTarget?.name}</strong>
           </p>
           <div className="flex justify-end gap-2">
@@ -582,7 +660,7 @@ export default function AdminStudentsTab() {
             <PrimaryButton
               disabled={submitting}
               className="bg-rose-600 hover:bg-rose-700"
-              title={submitting ? t.common.deleting : t.common.delete}
+              title={submitting ? t.common.deleting : isCenter ? t.common.delete : t.admin.students.removeFromList}
               fontsize="text-xs"
               py="py-2"
               px="px-4"
@@ -618,6 +696,30 @@ export default function AdminStudentsTab() {
             />
           </div>
         </div>
+      </AdminModal>
+      <AdminModal
+        open={Boolean(manageTarget)}
+        onClose={() => setManageTarget(null)}
+        title={t.admin.center.manageTeachersTitle}
+        subtitle={manageTarget ? `${manageTarget.name} (${manageTarget.phone})` : undefined}
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleSaveTeachers} className="flex flex-col gap-4">
+          <TeacherChecklist
+            teachers={teachers}
+            value={manageIds}
+            onChange={setManageIds}
+            label={t.admin.students.teachersLabel}
+            hint={t.admin.center.manageTeachersHint}
+          />
+          {modalError ? (
+            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{modalError}</p>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <SecondaryButton title={t.common.cancel} fontsize="text-xs" py="py-2" px="px-4" onClick={() => setManageTarget(null)} />
+            <PrimaryButton type="submit" disabled={submitting} title={submitting ? t.common.saving : t.common.save} fontsize="text-xs" py="py-2" px="px-4" />
+          </div>
+        </form>
       </AdminModal>
     </section>
   );

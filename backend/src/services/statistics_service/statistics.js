@@ -1,5 +1,11 @@
 const { sql } = require("drizzle-orm");
 const { db } = require("../../config/db");
+const { teachersByStudent } = require("../student_service/student");
+
+// A student is "at risk" below this graded average, or after this many missed closed assessments.
+const AT_RISK_AVG_BELOW = 50;
+const AT_RISK_MISSED_AT_LEAST = 2;
+const AT_RISK_LIST_LIMIT = 10;
 
 // Quizzes and homeworks share the same shape, so both stats run over a UNION of the two.
 const ASSESSMENTS = sql`
@@ -14,15 +20,16 @@ const ATTEMPTS = sql`
 `;
 
 /**
- * Platform-wide assessment statistics for the teacher dashboard.
+ * Assessment statistics of one teacher's courses (teacherId null = whole center).
  * - completion: submissions by enrolled students / (enrolled students x closed visible assessments)
  * - pendingGrading: submitted attempts whose totalGrade is still null (manual grading needed)
  */
-async function getPlatformStatistics() {
+async function getPlatformStatistics(teacherId) {
+  const ownCourses = teacherId ? sql`AND c.teacher_id = ${teacherId}` : sql``;
   const { rows } = await db.execute(sql`
     WITH a AS (${ASSESSMENTS}), t AS (${ATTEMPTS}),
     live_a AS (
-      SELECT a.* FROM a JOIN courses c ON c.id = a.course_id AND c.deleted_at IS NULL
+      SELECT a.* FROM a JOIN courses c ON c.id = a.course_id AND c.deleted_at IS NULL ${ownCourses}
     ),
     closed AS (
       SELECT * FROM live_a WHERE is_visible AND close_at IS NOT NULL AND close_at < now()
@@ -162,4 +169,126 @@ async function getStudentStatistics(studentId) {
   };
 }
 
-module.exports = { getPlatformStatistics, getStudentStatistics };
+/**
+ * Students at risk across the center: graded average below AT_RISK_AVG_BELOW %, or at least
+ * AT_RISK_MISSED_AT_LEAST closed visible assessments of their courses never submitted.
+ * Grades count whether or not the teacher shows them to the student.
+ */
+async function getAtRiskStudents() {
+  const { rows } = await db.execute(sql`
+    WITH a AS (${STUDENT_ASSESSMENTS}), t AS (${ATTEMPTS}),
+    enrolled AS (
+      SELECT cs.course_id, cs.student_id FROM course_students cs
+      JOIN courses c ON c.id = cs.course_id AND c.deleted_at IS NULL
+    ),
+    missed AS (
+      SELECT e.student_id, count(*) AS n
+      FROM a
+      JOIN enrolled e ON e.course_id = a.course_id
+      LEFT JOIN t ON t.assessment_id = a.id AND t.student_id = e.student_id
+      WHERE a.is_visible AND a.close_at IS NOT NULL AND a.close_at < now() AND t.submitted_at IS NULL
+      GROUP BY e.student_id
+    ),
+    graded AS (
+      SELECT t.student_id, sum(t.total_grade) AS earned, sum(a.max_total) AS max_total
+      FROM t
+      JOIN a ON a.id = t.assessment_id
+      JOIN enrolled e ON e.course_id = a.course_id AND e.student_id = t.student_id
+      WHERE t.submitted_at IS NOT NULL AND t.total_grade IS NOT NULL AND a.max_total > 0
+      GROUP BY t.student_id
+    ),
+    scored AS (
+      SELECT u.id, u.name, u.phone,
+        COALESCE(m.n, 0) AS missed,
+        CASE WHEN g.max_total > 0 THEN round(100 * g.earned / g.max_total) END AS average
+      FROM users u
+      LEFT JOIN missed m ON m.student_id = u.id
+      LEFT JOIN graded g ON g.student_id = u.id
+      WHERE u.role = 'student' AND u.deleted_at IS NULL
+    )
+    SELECT *, count(*) OVER () AS total FROM scored
+    WHERE missed >= ${AT_RISK_MISSED_AT_LEAST} OR average < ${AT_RISK_AVG_BELOW}
+    ORDER BY missed DESC, average ASC NULLS LAST, name ASC
+    LIMIT ${AT_RISK_LIST_LIMIT}
+  `);
+  const teachers = await teachersByStudent(rows.map((r) => r.id));
+  return {
+    avgBelow: AT_RISK_AVG_BELOW,
+    missedAtLeast: AT_RISK_MISSED_AT_LEAST,
+    total: rows.length ? Number(rows[0].total) : 0,
+    students: rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      phone: r.phone,
+      missed: Number(r.missed),
+      average: r.average === null || r.average === undefined ? null : Number(r.average),
+      teachers: teachers.get(r.id) || [],
+    })),
+  };
+}
+
+/**
+ * Center overview: headline counts, center-wide assessment stats, and one row per teacher.
+ */
+async function getCenterOverview() {
+  const { rows } = await db.execute(sql`
+    SELECT
+      (SELECT count(*) FROM users WHERE role = 'teacher' AND deleted_at IS NULL) AS teachers,
+      (SELECT count(*) FROM users WHERE role = 'assistant' AND deleted_at IS NULL) AS assistants,
+      (SELECT count(*) FROM users WHERE role = 'student' AND deleted_at IS NULL) AS students,
+      (SELECT count(*) FROM users WHERE role = 'student' AND deleted_at IS NULL AND blocked_at IS NOT NULL) AS blocked_students,
+      (SELECT count(*) FROM users u WHERE u.role = 'student' AND u.deleted_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM teacher_students ts WHERE ts.student_id = u.id)) AS unassigned_students,
+      (SELECT count(*) FROM courses WHERE deleted_at IS NULL) AS courses,
+      (SELECT count(*) FROM lessons l JOIN courses c ON c.id = l.course_id AND c.deleted_at IS NULL) AS lessons,
+      (SELECT count(*) FROM users WHERE role = 'student' AND deleted_at IS NULL
+         AND created_at >= date_trunc('month', now())) AS new_this_month,
+      (SELECT count(*) FROM users WHERE role = 'student' AND deleted_at IS NULL
+         AND created_at >= date_trunc('month', now()) - interval '1 month'
+         AND created_at < date_trunc('month', now())) AS new_last_month,
+      (SELECT students_max_number FROM app_settings WHERE id = 1) AS students_max
+  `);
+  const { rows: teacherRows } = await db.execute(sql`
+    SELECT u.id, u.name, u.phone, u.blocked_at, u.last_login_at,
+      (SELECT count(*) FROM teacher_students ts JOIN users s ON s.id = ts.student_id AND s.deleted_at IS NULL
+         WHERE ts.teacher_id = u.id) AS students,
+      (SELECT count(*) FROM courses c WHERE c.teacher_id = u.id AND c.deleted_at IS NULL) AS courses,
+      (SELECT count(*) FROM teacher_assistants ta JOIN users a ON a.id = ta.assistant_id AND a.deleted_at IS NULL
+         WHERE ta.teacher_id = u.id) AS assistants
+    FROM users u
+    WHERE u.role = 'teacher' AND u.deleted_at IS NULL
+    ORDER BY u.created_at ASC
+  `);
+
+  // shortcut: one stats query per teacher; fine for a center's handful of teachers, batch it if that grows to hundreds.
+  const perTeacher = await Promise.all(teacherRows.map((t) => getPlatformStatistics(t.id)));
+  const r = rows[0];
+  return {
+    totals: {
+      teachers: Number(r.teachers),
+      assistants: Number(r.assistants),
+      students: Number(r.students),
+      blockedStudents: Number(r.blocked_students),
+      unassignedStudents: Number(r.unassigned_students),
+      courses: Number(r.courses),
+      lessons: Number(r.lessons),
+      studentsMax: r.students_max === null || r.students_max === undefined ? null : Number(r.students_max),
+    },
+    newStudents: { thisMonth: Number(r.new_this_month), lastMonth: Number(r.new_last_month) },
+    atRisk: await getAtRiskStudents(),
+    ...(await getPlatformStatistics(null)),
+    teachers: teacherRows.map((t, i) => ({
+      id: t.id,
+      name: t.name,
+      phone: t.phone,
+      blockedAt: t.blocked_at,
+      lastLoginAt: t.last_login_at,
+      studentsCount: Number(t.students),
+      coursesCount: Number(t.courses),
+      assistantsCount: Number(t.assistants),
+      ...perTeacher[i],
+    })),
+  };
+}
+
+module.exports = { getPlatformStatistics, getStudentStatistics, getCenterOverview };

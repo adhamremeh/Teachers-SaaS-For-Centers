@@ -16,7 +16,10 @@ const signupSchema = z.preprocess(
       .nullable(),
     password: z.string().min(6, "Password must be at least 6 characters"),
     level: z.string().trim().max(100).optional().nullable().default(null),
-    role: z.enum(roleEnum).optional().default("student"),
+    // The center account is created by the seed only.
+    role: z.enum(roleEnum.filter((r) => r !== "center")).optional().default("student"),
+    teacherIds: z.array(z.string().uuid()).max(50).optional(), // center only
+
   })
 );
 

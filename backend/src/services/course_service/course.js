@@ -4,14 +4,20 @@ const { courses, courseStudents, users, auditLogs, quizzes, homeworks } = requir
 const { AppError } = require("../../errors/AppError");
 const { logger } = require("../../utils/logger");
 
-async function findActiveCourseOrThrow(courseId) {
+const isStaff = (user) => user?.role === "teacher" || user?.role === "assistant";
+
+/**
+ * Loads an active course. When `user` is staff, the course must belong to their teacher
+ * (another teacher's course reads as not found). Students are checked by enrollment elsewhere.
+ */
+async function findActiveCourseOrThrow(courseId, user) {
   const [course] = await db
     .select()
     .from(courses)
     .where(and(eq(courses.id, courseId), isNull(courses.deletedAt)))
     .limit(1);
 
-  if (!course) {
+  if (!course || (user && user.role !== "student" && course.teacherId !== user.teacherId)) {
     throw new AppError("COURSE_NOT_FOUND", "Course not found.", 404);
   }
   return course;
@@ -19,7 +25,7 @@ async function findActiveCourseOrThrow(courseId) {
 
 /**
  * Lists courses:
- * - For 'teacher': returns all active courses.
+ * - For staff: returns the active courses of their teacher.
  * - For 'student': returns ONLY courses in which the student is enrolled.
  */
 async function listCourses(user, { page = 1, limit = 20, search, level }) {
@@ -76,7 +82,7 @@ async function listCourses(user, { page = 1, limit = 20, search, level }) {
     };
   }
 
-  const whereClause = and(...filters);
+  const whereClause = and(...filters, eq(courses.teacherId, user.teacherId));
   const [rows, [{ value: total }]] = await Promise.all([
     db
       .select({
@@ -130,7 +136,7 @@ async function getCourseById(courseId, user) {
     .where(and(eq(courses.id, courseId), isNull(courses.deletedAt)))
     .limit(1);
 
-  if (!course) {
+  if (!course || (user.role !== "student" && course.teacherId !== user.teacherId)) {
     throw new AppError("COURSE_NOT_FOUND", "Course not found.", 404);
   }
 
@@ -176,7 +182,7 @@ async function createCourse(data, teacherUser) {
         name: data.name,
         level: data.level,
         description: data.description,
-        teacherId: teacherUser.id,
+        teacherId: teacherUser.teacherId,
       })
       .returning();
 
@@ -192,7 +198,7 @@ async function createCourse(data, teacherUser) {
     return course;
   });
 
-  logger.info({ courseId: created.id, teacherId: teacherUser.id }, "Course created");
+  logger.info({ courseId: created.id, teacherId: teacherUser.teacherId, by: teacherUser.id }, "Course created");
   return created;
 }
 
@@ -200,7 +206,7 @@ async function createCourse(data, teacherUser) {
  * Updates course details (Teacher/Admin).
  */
 async function updateCourse(courseId, data, teacherUser) {
-  const existing = await findActiveCourseOrThrow(courseId);
+  const existing = await findActiveCourseOrThrow(courseId, teacherUser);
 
   const updates = { updatedAt: new Date() };
   if (data.name !== undefined) updates.name = data.name;
@@ -234,7 +240,7 @@ async function updateCourse(courseId, data, teacherUser) {
  * Soft-deletes a course (Teacher/Admin).
  */
 async function deleteCourse(courseId, teacherUser) {
-  const existing = await findActiveCourseOrThrow(courseId);
+  const existing = await findActiveCourseOrThrow(courseId, teacherUser);
 
   await db.transaction(async (tx) => {
     // Hard-delete the course's assessments so they stop pinning bank questions (FK cascades do the rest).
@@ -264,6 +270,7 @@ async function deleteCourse(courseId, teacherUser) {
 }
 
 module.exports = {
+  isStaff,
   findActiveCourseOrThrow,
   listCourses,
   getCourseById,

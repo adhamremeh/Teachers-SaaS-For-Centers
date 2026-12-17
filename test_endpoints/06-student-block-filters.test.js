@@ -3,7 +3,7 @@ const { assert } = require("./helpers/testClient");
 async function runBlockAndFilterTests(runner, ctx) {
   console.log("\n\x1b[36m[Suite 6] Student Blocking & List Filters\x1b[0m");
 
-  const { teacherCookie: T, studentCookie: S, testCourseId } = ctx;
+  const { teacherCookie: T, studentCookie: S, centerCookie: C, testCourseId } = ctx;
   const tag = `Blk${ctx.runId}`;
   const phoneA = `018${String(ctx.runId).slice(-8)}`;
   const phoneB = `017${String(ctx.runId).slice(-8)}`;
@@ -12,9 +12,10 @@ async function runBlockAndFilterTests(runner, ctx) {
   let a, b, level;
 
   const signup = async (name, phone, lvl) => {
-    const r = await req("/api/auth/signup", { method: "POST", body: { name, phone, password: "password123", level: lvl } });
+    const r = await req("/api/auth/signup", { method: "POST", cookie: T, body: { name, phone, password: "password123", level: lvl } });
     assert.strictEqual(r.status, 201);
-    return { id: r.data.data.user.id, cookie: r.authCookie, phone };
+    const lg = await req("/api/auth/login", { method: "POST", body: { phone, password: "password123" } });
+    return { id: r.data.data.user.id, cookie: lg.authCookie, phone };
   };
   const login = (phone) => req("/api/auth/login", { method: "POST", body: { phone, password: "password123" } });
   const list = async (qs) => {
@@ -33,17 +34,19 @@ async function runBlockAndFilterTests(runner, ctx) {
     assert.strictEqual(enroll.status, 201);
   });
 
-  await runner.test("block: guards (student 403, teacher id 404) and login/session refused", async () => {
+  await runner.test("block: guards (student 403, teacher 403, teacher id 404) and login/session refused", async () => {
     const asStudent = await req(`/api/students/${a.id}/block`, { method: "POST", cookie: S });
     assert.strictEqual(asStudent.status, 403);
+    const asTeacher = await req(`/api/students/${a.id}/block`, { method: "POST", cookie: T });
+    assert.strictEqual(asTeacher.status, 403);
     const teacherId = ctx.teacherUser.id;
-    const onTeacher = await req(`/api/students/${teacherId}/block`, { method: "POST", cookie: T });
+    const onTeacher = await req(`/api/students/${teacherId}/block`, { method: "POST", cookie: C });
     assert.strictEqual(onTeacher.status, 404);
 
-    const blk = await req(`/api/students/${a.id}/block`, { method: "POST", cookie: T });
+    const blk = await req(`/api/students/${a.id}/block`, { method: "POST", cookie: C });
     assert.strictEqual(blk.status, 200);
     assert.ok(blk.data.data.blockedAt);
-    const again = await req(`/api/students/${a.id}/block`, { method: "POST", cookie: T });
+    const again = await req(`/api/students/${a.id}/block`, { method: "POST", cookie: C });
     assert.strictEqual(again.data.data.blockedAt, blk.data.data.blockedAt); // idempotent
 
     const lg = await login(a.phone);
@@ -70,7 +73,7 @@ async function runBlockAndFilterTests(runner, ctx) {
   });
 
   await runner.test("unblock: login works again", async () => {
-    const ub = await req(`/api/students/${a.id}/unblock`, { method: "POST", cookie: T });
+    const ub = await req(`/api/students/${a.id}/unblock`, { method: "POST", cookie: C });
     assert.strictEqual(ub.status, 200);
     assert.strictEqual(ub.data.data.blockedAt, null);
     const lg = await login(a.phone);

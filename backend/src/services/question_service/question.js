@@ -12,8 +12,13 @@ const { AppError } = require("../../errors/AppError");
 const { logger } = require("../../utils/logger");
 const { createQuestionSchema } = require("../../validators/question_validator/question.schema");
 
-async function findQuestionOrThrow(id) {
-  const [q] = await db.select().from(questions).where(eq(questions.id, id)).limit(1);
+/** Loads a question of this teacher's bank; another teacher's question reads as not found. */
+async function findQuestionOrThrow(id, teacherId) {
+  const [q] = await db
+    .select()
+    .from(questions)
+    .where(and(eq(questions.id, id), eq(questions.teacherId, teacherId)))
+    .limit(1);
   if (!q) throw new AppError("QUESTION_NOT_FOUND", "Question not found.", 404);
   return q;
 }
@@ -66,11 +71,11 @@ async function getUsage(questionId) {
   return { usageCount, hasAttempts: Number(qa.n) + Number(ha.n) > 0 };
 }
 
-async function listQuestions({ page = 1, limit = 20, search, type }) {
-  const filters = [];
+async function listQuestions({ page = 1, limit = 20, search, type }, user) {
+  const filters = [eq(questions.teacherId, user.teacherId)];
   if (type) filters.push(eq(questions.type, type));
   if (search) filters.push(ilike(questions.name, `%${search}%`));
-  const where = filters.length ? and(...filters) : undefined;
+  const where = and(...filters);
 
   const [{ total }] = await db.select({ total: count() }).from(questions).where(where);
   const rows = await db
@@ -103,7 +108,7 @@ async function listQuestions({ page = 1, limit = 20, search, type }) {
 }
 
 async function createQuestion(data, teacherUser) {
-  const values = normalize(data);
+  const values = { ...normalize(data), teacherId: teacherUser.teacherId };
   const created = await db.transaction(async (tx) => {
     const [row] = await tx.insert(questions).values(values).returning();
     await tx.insert(auditLogs).values({
@@ -121,7 +126,7 @@ async function createQuestion(data, teacherUser) {
 }
 
 async function updateQuestion(id, data, teacherUser) {
-  const existing = await findQuestionOrThrow(id);
+  const existing = await findQuestionOrThrow(id, teacherUser.teacherId);
   const usage = await getUsage(id);
   if (usage.hasAttempts) {
     throw new AppError("QUESTION_LOCKED", "Question is used by an assessment that already has attempts.", 409);
@@ -168,7 +173,7 @@ async function updateQuestion(id, data, teacherUser) {
 }
 
 async function deleteQuestion(id, teacherUser) {
-  const existing = await findQuestionOrThrow(id);
+  const existing = await findQuestionOrThrow(id, teacherUser.teacherId);
   const usage = await getUsage(id);
   if (usage.usageCount > 0) {
     throw new AppError("QUESTION_IN_USE", "Question is used by a quiz or homework.", 409);

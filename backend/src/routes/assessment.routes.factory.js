@@ -1,7 +1,7 @@
 const { Router } = require("express");
 const { asyncHandler } = require("../middleware/asyncHandler");
 const { validate } = require("../middleware/validate");
-const { authenticate, requireTeacher, requireStudent } = require("../middleware/authMiddleware");
+const { authenticate, denyCenter, requireTeacher, requireStudent } = require("../middleware/authMiddleware");
 const { makeAssessmentController } = require("../controllers/assessment_controller/assessment_controller");
 const v = require("../validators/assessment_validator/assessment.schema");
 
@@ -10,7 +10,7 @@ function makeAssessmentRouter(kind, updateSchema) {
   const c = makeAssessmentController(kind);
   const w = asyncHandler;
   const router = Router();
-  router.use(authenticate);
+  router.use(authenticate, denyCenter);
 
   // Both roles (controller is role-aware)
   router.get("/:id", validate({ params: v.idParamSchema }), w(c.get));

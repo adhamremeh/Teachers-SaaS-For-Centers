@@ -38,6 +38,9 @@ export class ApiClientError extends Error {
   }
 }
 
+/** localStorage key of the teacher an assistant is working for (sent as X-Teacher-Id). */
+export const ACTIVE_TEACHER_KEY = "lf.activeTeacherId";
+
 // 401 codes from the auth middleware: no / revoked / expired session.
 const SESSION_GONE = new Set(["UNAUTHORIZED", "INVALID_TOKEN", "USER_NOT_FOUND"]);
 let endingSession = false;
@@ -62,6 +65,8 @@ export async function apiFetch<T>(
 ): Promise<ApiSuccessResponse<T>> {
   const headers = new Headers(options.headers);
   headers.set("X-App", "teacher"); // selects this app's auth cookie
+  const activeTeacher = typeof window !== "undefined" ? window.localStorage.getItem(ACTIVE_TEACHER_KEY) : null;
+  if (activeTeacher) headers.set("X-Teacher-Id", activeTeacher); // ignored by the API unless you are a linked assistant
   if (
     options.body &&
     !(options.body instanceof FormData) &&

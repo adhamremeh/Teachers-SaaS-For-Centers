@@ -85,7 +85,7 @@ function shutdown(exitCode = 0) {
 }
 
 async function main() {
-  process.stdout.write("\n🚀 Starting Docker infrastructure (PostgreSQL:5434 + MinIO:9002)...\n");
+  process.stdout.write("\n🚀 Starting Docker infrastructure (PostgreSQL:5435 + MinIO:9004)...\n");
 
   try {
     execSync(`docker compose -f "${composeFile}" up -d db minio`, {
@@ -93,8 +93,8 @@ async function main() {
       cwd: rootDir,
     });
     await Promise.all([
-      waitForContainerHealthy("teachers_saas-db"),
-      waitForContainerHealthy("teachers_saas-minio"),
+      waitForContainerHealthy("teachers_saas_for_centers-db"),
+      waitForContainerHealthy("teachers_saas_for_centers-minio"),
     ]);
   } catch (err) {
     process.stderr.write(
@@ -103,7 +103,7 @@ async function main() {
     process.exit(1);
   }
 
-  process.stdout.write("✅ Docker infrastructure healthy (teachers_saas-db + teachers_saas-minio).\n\n");
+  process.stdout.write("✅ Docker infrastructure healthy (teachers_saas_for_centers-db + teachers_saas_for_centers-minio).\n\n");
 
   // Push DB schema
   try {
@@ -118,8 +118,8 @@ async function main() {
 
   process.stdout.write(
     "\nTeachers-SaaS Platform Dev Mode Ready:\n" +
-      "  - PostgreSQL 16 (Docker): localhost:5434\n" +
-      "  - MinIO Storage (Docker): http://localhost:9002 (Console: http://localhost:9003)\n" +
+      "  - PostgreSQL 16 (Docker): localhost:5435\n" +
+      "  - MinIO Storage (Docker): http://localhost:9004 (Console: http://localhost:9005)\n" +
       "  - Backend API (local):    http://localhost:4000\n" +
       "  - Swagger Docs (local):   http://localhost:4000/api-docs\n" +
       "  - Teachers Portal (local):http://localhost:3002\n" +

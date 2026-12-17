@@ -2,7 +2,7 @@ const svc = require("../../services/question_service/question");
 const { sendSuccess } = require("../../utils/response");
 
 async function listQuestions(req, res) {
-  const { questions, meta } = await svc.listQuestions(req.query);
+  const { questions, meta } = await svc.listQuestions(req.query, req.user);
   return sendSuccess(res, questions, 200, meta);
 }
 

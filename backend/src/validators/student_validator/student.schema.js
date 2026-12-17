@@ -9,6 +9,11 @@ const listStudentsQuerySchema = z.object({
   levelId: z.string().uuid().optional(),
   courseId: z.union([z.string().uuid(), z.literal("none")]).optional(),
   status: z.enum(["active", "blocked"]).optional(),
+  teacherId: z.union([z.string().uuid(), z.literal("none")]).optional(), // center only; "none" = no teacher
+});
+
+const studentTeachersSchema = z.object({
+  teacherIds: z.array(z.string().uuid()).max(50),
 });
 
 const studentIdParamSchema = z.object({
@@ -22,6 +27,7 @@ const updateStudentSchema = z.object({
 });
 
 module.exports = {
+  studentTeachersSchema,
   updateStudentSchema,
   listStudentsQuerySchema,
   studentIdParamSchema,

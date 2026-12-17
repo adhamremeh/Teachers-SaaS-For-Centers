@@ -1,7 +1,7 @@
 const { Router } = require("express");
 const { asyncHandler } = require("../middleware/asyncHandler");
 const { validate } = require("../middleware/validate");
-const { authenticate, requireTeacher } = require("../middleware/authMiddleware");
+const { authenticate, denyCenter, requireTeacher } = require("../middleware/authMiddleware");
 const {
   uploadUrlSchema,
   downloadUrlQuerySchema,
@@ -13,7 +13,7 @@ const {
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, denyCenter);
 
 // Teacher (Admin) generates Presigned PUT URL for direct-to-MinIO uploads
 router.post(
