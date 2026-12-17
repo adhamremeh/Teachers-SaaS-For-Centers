@@ -295,7 +295,7 @@ export default function AdminStudentsTab({ isCenter }: { isCenter: boolean }) {
         title={t.admin.students.title}
         subtitle={t.admin.students.subtitle}
         badge={
-          slots ? (
+          isCenter && slots ? (
             <StatusBadge
               variant={slots.used >= slots.max ? "danger" : slots.max - slots.used <= Math.ceil(slots.max * 0.1) ? "warning" : "info"}
               label={t.admin.students.slotsLeft

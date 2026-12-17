@@ -1,13 +1,9 @@
 /**
- * Static seed content: 3 courses (one per secondary level).
- * Lesson `types` decide which sections the seed builds (see seed.js `buildSections`).
- * YouTube IDs and links were verified (oEmbed 200 / HTTP 200).
- * Plain text only; PDF text is ASCII.
+ * Math (English): 3 courses, one per secondary level. Teacher A in the seed.
+ * YouTube IDs and links were verified (oEmbed 200 / HTTP 200). PDF text is ASCII.
  */
-
-const TF = ["True", "False"];
+const { mcq, tf, complete, essay, mq, mqTf } = require("./helpers");
 const wiki = (p) => `https://en.wikipedia.org/wiki/${p}`;
-
 // Same section-type sets per lesson position: distinct within a course, each type used >= 2 times.
 const T = {
   1: ["summary", "video", "image", "link"],
@@ -17,33 +13,11 @@ const T = {
   5: ["summary", "richText", "video", "image", "audio"],
   6: ["richText", "link", "file", "image"],
 };
-
-// Bank layout is identical per course: 0-3 mcq, 4-6 trueFalse, 7-8 complete, 9-10 essay.
-const mcq = (name, choices, correctAnswer) => ({ type: "mcq", name, choices, correctAnswer });
-const tf = (name, correctAnswer) => ({ type: "trueFalse", name, choices: TF, correctAnswer });
-const complete = (name, correctAnswer) => ({ type: "complete", name, choices: null, correctAnswer });
-const essay = (name, sample) => ({ type: "essay", name, choices: null, correctAnswer: null, sample });
-const mq = (id, type, name, choices, correctAnswer) => ({ id, type, name, choices, correctAnswer });
-const mqTf = (id, name, correctAnswer) => mq(id, "trueFalse", name, TF, correctAnswer);
-
-// Assessments (same shape per course): bank indexes + maxPoints. Timing is set in seed.js.
-const QUIZZES = [
-  { name: "Quiz 1: Warm-up Check", timing: "closed", duration: 20, questions: [[0, 1], [1, 2], [2, 1], [4, 1], [6, 1]], showGrades: true },
-  { name: "Quiz 2: Core Skills", timing: "open", duration: 30, questions: [[3, 2], [5, 1], [7, 2], [9, 5]], showGrades: true },
-  { name: "Quiz 3: Challenge Round", timing: "upcoming", duration: 45, questions: [[1, 2], [8, 2], [10, 4], [2, 1]], showGrades: false },
-];
-const HOMEWORKS = [
-  { name: "Homework 1: Practice Set", timing: "closed", questions: [[0, 1], [3, 2], [5, 1], [8, 2], [10, 4]] },
-  { name: "Homework 2: Mixed Problems", timing: "open", allowLate: true, questions: [[1, 1], [2, 1], [4, 1], [7, 3]] },
-  { name: "Homework 3: Open Review", timing: "noDeadline", questions: [[3, 2], [6, 1], [9, 5], [0, 1], [5, 1]] },
-];
-
 const COURSES = [
   {
     level: "1st Secondary",
     name: "Algebra & Trigonometry Foundations",
     description: "Complex numbers, quadratic equations, and the basics of trigonometry for 1st Secondary.",
-    studentEmails: ["youssef@student.edu", "mariam@student.edu"],
     lessons: [
       {
         name: "Complex Numbers Basics", types: T[1],
@@ -90,12 +64,11 @@ const COURSES = [
       mcq("Simplify i^3.", ["i", "-i", "1", "-1"], "-i"),
       mcq("The discriminant of x^2 - 4x + 4 = 0 is:", ["0", "4", "-4", "8"], "0"),
       mcq("sin 90 degrees equals:", ["0", "1", "1/2", "-1"], "1"),
-      mcq("If the roots of x^2 - 7x + 10 = 0 are r1 and r2, then r1 + r2 =", ["7", "-7", "10", "-10"], "7"),
       tf("A quadratic with a negative discriminant has two distinct real roots.", "False"),
       tf("The conjugate of 2 + 3i is 2 - 3i.", "True"),
       tf("cos^2(x) + sin^2(x) = 1 for every real x.", "True"),
-      complete("The discriminant of ax^2 + bx + c is ____.", "b^2 - 4ac"),
-      complete("The value of i^2 is ____.", "-1"),
+      complete("The discriminant of ax^2 + bx + c is ____.", "b^2 - 4ac", "4ac - b^2"),
+      complete("The value of i^2 is ____.", "-1", "1"),
       essay("Explain how the sign of the discriminant tells you the nature of the roots of a quadratic equation.", "If D > 0 there are two real roots, if D = 0 one repeated real root, and if D < 0 two complex conjugate roots."),
       essay("Show how the sum and product of the roots of x^2 - 5x + 6 = 0 can be found without solving it.", "Sum = -b/a = 5 and product = c/a = 6, read straight from the coefficients."),
     ],
@@ -104,7 +77,6 @@ const COURSES = [
     level: "2nd Secondary",
     name: "Calculus Foundations: Limits & Derivatives",
     description: "Limits, continuity, and the first steps of differentiation for 2nd Secondary.",
-    studentEmails: ["karim@student.edu", "nour@student.edu"],
     lessons: [
       {
         name: "Limits Graphically", types: T[1],
@@ -151,12 +123,11 @@ const COURSES = [
       mcq("lim x->4 of (x^2 - 16)/(x - 4) equals:", ["8", "0", "4", "16"], "8"),
       mcq("The derivative of x^3 is:", ["3x^2", "x^2", "3x", "x^3"], "3x^2"),
       mcq("lim x->infinity of 1/x equals:", ["0", "1", "infinity", "-1"], "0"),
-      mcq("The slope of the tangent to y = x^2 at x = 2 is:", ["4", "2", "8", "1"], "4"),
       tf("If f is differentiable at a, then f is continuous at a.", "True"),
       tf("lim x->0 of sin(x)/x does not exist.", "False"),
       tf("The derivative of a constant is the constant itself.", "False"),
-      complete("The derivative of x^2 is ____.", "2x"),
-      complete("lim x->infinity of (3x + 1)/(x - 2) equals ____.", "3"),
+      complete("The derivative of x^2 is ____.", "2x", "x"),
+      complete("lim x->infinity of (3x + 1)/(x - 2) equals ____.", "3", "1"),
       essay("Explain the three conditions for a function to be continuous at a point.", "f(a) is defined, the limit as x approaches a exists, and the limit equals f(a)."),
       essay("Describe in your own words what the derivative of a function represents.", "It is the instantaneous rate of change, the slope of the tangent line at each point."),
     ],
@@ -165,7 +136,6 @@ const COURSES = [
     level: "3rd Secondary",
     name: "Integration & Differential Equations",
     description: "Integration techniques, areas and volumes, and first-order differential equations for 3rd Secondary.",
-    studentEmails: ["omar@student.edu", "sara@student.edu", "ali@student.edu"],
     lessons: [
       {
         name: "Indefinite Integrals", types: T[1],
@@ -212,34 +182,15 @@ const COURSES = [
       mcq("The integral of 3x^2 dx is:", ["x^3 + C", "6x + C", "3x^3 + C", "x^2 + C"], "x^3 + C"),
       mcq("The integral from 0 to 2 of x dx equals:", ["2", "4", "1", "0"], "2"),
       mcq("A suitable substitution for the integral of 2x cos(x^2) dx is:", ["u = x^2", "u = 2x", "u = cos x", "u = x"], "u = x^2"),
-      mcq("The solution of dy/dx = 2x is:", ["y = x^2 + C", "y = 2 + C", "y = x + C", "y = 2x^2 + C"], "y = x^2 + C"),
       tf("The integral of 1/x dx is ln|x| + C.", "True"),
       tf("Integration by parts is based on the product rule for derivatives.", "True"),
       tf("The definite integral of an odd function over [-a, a] is always positive.", "False"),
-      complete("The integral of e^x dx is ____ + C.", "e^x"),
-      complete("The integral from 0 to 1 of 3x^2 dx equals ____.", "1"),
+      complete("The integral of e^x dx is ____ + C.", "e^x", "x e^x"),
+      complete("The integral from 0 to 1 of 3x^2 dx equals ____.", "1", "3"),
       essay("Explain when integration by parts is a better choice than substitution.", "Use parts when the integrand is a product of unrelated functions, such as x * e^x, where substitution does not simplify it."),
       essay("Describe how to find the volume of a solid formed by rotating a curve about the x-axis.", "Slice the solid into thin disks of radius f(x), so V = pi times the integral of f(x)^2 dx over the interval."),
     ],
   },
 ];
 
-// Seeded attempts: [courseIndex, studentEmail]. Entries are per question in the assessment order:
-// `true`/`false` = auto question answered correctly/incorrectly; objects = manual answers.
-// Manual `g` is a fraction of maxPoints (null = left ungraded).
-const ATTEMPTS = {
-  "omar@student.edu": {
-    course: 2,
-    quizzes: { 0: [true, true, false, true, true], 1: [true, true, { g: 1 }, { g: 0.8, f: "Good reasoning, state the conditions more clearly." }] },
-    homeworks: { 0: [true, true, true, { g: 1, f: "Correct." }, { g: 0.75, f: "Nice work, show one more step." }] },
-    lessonsCompleted: 3,
-  },
-  "youssef@student.edu": {
-    course: 0,
-    quizzes: { 0: [true, false, true, true, false], 1: [true, true, { g: 0.5, f: "Almost: check the final value." }, { g: null }] },
-    homeworks: { 1: [true, true, false, { g: 1, f: "Well done." }] },
-    lessonsCompleted: 2,
-  },
-};
-
-module.exports = { COURSES, QUIZZES, HOMEWORKS, ATTEMPTS };
+module.exports = { COURSES };

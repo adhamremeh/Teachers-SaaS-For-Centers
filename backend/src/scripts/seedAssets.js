@@ -73,7 +73,19 @@ function makeSvg(kind) {
         `<path d="M 200 90 Q 280 100 320 130 L 320 190 Q 280 220 200 230" fill="none" stroke="#2563eb" stroke-width="2"/>`
     ),
   };
-  return { body: Buffer.from(diagrams[kind] || diagrams.parabola, "utf8"), contentType: "image/svg+xml" };
+  return { body: Buffer.from(diagrams[kind] || titleCard(kind), "utf8"), contentType: "image/svg+xml" };
+}
+
+const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Plain card with the given text, for subjects without a drawn diagram. Arabic text renders right-to-left. */
+function titleCard(text) {
+  const dir = /[؀-ۿ]/.test(text) ? ` direction="rtl"` : "";
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="800" height="600">` +
+    `<rect width="400" height="300" fill="#f8fafc"/><rect x="20" y="20" width="360" height="260" rx="16" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>` +
+    `<text x="200" y="158" text-anchor="middle"${dir} font-family="Arial, Tahoma" font-size="22" fill="#0f172a">${xml(text)}</text></svg>`
+  );
 }
 
 /** ~2 s mono 16-bit PCM WAV (soft 440 Hz tone, faded in/out). */

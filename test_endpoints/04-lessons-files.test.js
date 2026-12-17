@@ -99,7 +99,7 @@ async function runLessonsAndFilesTests(runner, ctx) {
   });
 
   await runner.test("Unenrolled student gets 403 NOT_ENROLLED; hidden lesson is 404 for enrolled student", async () => {
-    const phone = `019${String(Date.now()).slice(-8)}`;
+    const phone = `014${String(Date.now()).slice(-8)}`; // own prefix: 019 clashed with suite 2's 0190-0192 phones
     ctx.trackPhones.push(phone);
     const signup = await runner.request("/api/auth/signup", {
       method: "POST",

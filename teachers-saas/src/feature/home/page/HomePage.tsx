@@ -60,16 +60,18 @@ export default function HomePage() {
             preicon={LogIn} title={t.header.studentLogin} fontsize="text-sm" py="py-1.5" />
         </div>
 
-        <div className="relative flex w-full flex-col items-center justify-center">
+        <div className="relative flex w-full flex-col items-center justify-center mb-24 sm:mb-40">
+          <div className="relative z-10">
           <ParallaxImage>
             <img
-              src="/professor_pic.png"
+              src="/center_logo.svg"
               alt={t.home.profileAlt}
               className="w-64 max-w-full sm:w-80 md:w-110"
             />
           </ParallaxImage>
+          </div>
 
-          <Waves height="h-20 sm:h-34" className="mt-60 sm:mt-63 md:mt-120" />
+          <Waves height="h-20 sm:h-34" className="top-full" />
 
         </div>
         </div>

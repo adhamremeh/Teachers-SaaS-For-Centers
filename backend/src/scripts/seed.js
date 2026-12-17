@@ -1,10 +1,11 @@
 /**
- * Seed. NOTE: destructive for content. Every run wipes all courses, lessons, quizzes,
- * homeworks, questions, attempts and enrollments (see wipeContent.js), then recreates them.
- * Users and levels are kept (upserted). Refuses to run in production.
+ * Seed. NOTE: destructive. Every run empties EVERY table in the public schema (users, levels,
+ * settings, audit logs and all content), then builds one tutoring center from scratch:
+ * see seedData/index.js. Lesson files go to MinIO first, so an unreachable MinIO fails
+ * before anything is wiped. Wipe + inserts run in one transaction. Refuses to run in production.
  */
 const bcrypt = require("bcryptjs");
-const { eq, and } = require("drizzle-orm");
+const { sql } = require("drizzle-orm");
 const { PutObjectCommand } = require("@aws-sdk/client-s3");
 const { db, pool } = require("../config/db");
 const { env } = require("../config/env");
@@ -29,38 +30,26 @@ const {
   teacherStudents,
 } = require("../models");
 const { logger } = require("../utils/logger");
-const { wipeContent } = require("./wipeContent");
-const { makePdf, makeSvg, makeWav } = require("./seedAssets");
-const { COURSES, QUIZZES, HOMEWORKS, ATTEMPTS } = require("./seedContent");
-
 const { normalizePhone } = require("../utils/authHelpers");
-
-async function upsertUser({ name, email, password, phone, role, level }) {
-  const normalizedPhone = normalizePhone(phone);
-  const [existing] = await db
-    .select()
-    .from(users)
-    .where(eq(users.phone, normalizedPhone))
-    .limit(1);
-  if (existing) return existing;
-
-  const passwordHash = await bcrypt.hash(password, 10);
-  const [created] = await db
-    .insert(users)
-    .values({
-      name,
-      email,
-      passwordHash,
-      phone: normalizedPhone,
-      role,
-      level: role === "student" ? level : null,
-    })
-    .returning();
-  return created;
-}
+const { makePdf, makeSvg, makeWav } = require("./seedAssets");
+const { PASSWORD, LEVELS, CENTER, TEACHERS, ASSISTANTS, STUDENTS, QUIZZES, HOMEWORKS, FEEDBACK } = require("./seedData");
 
 const DAY = 24 * 60 * 60 * 1000;
 const slugOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const round2 = (x) => Math.round(x * 100) / 100;
+
+/** Seeded PRNG (mulberry32): the same center is generated on every run. */
+function mulberry32(a) {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(2026);
+const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 
 /** Uploads a generated asset under a deterministic key (re-seeding overwrites). */
 async function putAsset(key, { body, contentType }) {
@@ -70,30 +59,46 @@ async function putAsset(key, { body, contentType }) {
   return key;
 }
 
+const SECTION_TEXT = {
+  en: {
+    summary: "Lesson Summary", richText: "Lesson Notes", video: "Video Lecture", file: "Practice Problems (PDF)",
+    audio: "Audio Clip", image: "Diagram", videoText: "Watch the lecture, then try the practice problems.",
+    fileText: "Printable practice problems.", audioText: "Short sample audio clip.", imageText: "Illustration for this lesson.", linkText: "Further reading.",
+  },
+  ar: {
+    summary: "ملخص الدرس", richText: "ملاحظات الدرس", video: "شرح الفيديو", file: "تدريبات (PDF)",
+    audio: "مقطع صوتي", image: "رسم توضيحي", videoText: "شاهد الشرح ثم حل التدريبات.",
+    fileText: "تدريبات للطباعة.", audioText: "مقطع صوتي قصير.", imageText: "رسم توضيحي للدرس.", linkText: "قراءة إضافية.",
+  },
+};
+
 /** Sections in the shape LessonEditor's serializeSectionsList produces. */
-function buildSections(lesson, keys) {
+function buildSections(lesson, keys, lang) {
+  const t = SECTION_TEXT[lang];
   const sections = {};
   lesson.types.forEach((type, i) => {
     const content = { type, title: "", url: "", text: "" };
-    if (type === "summary") Object.assign(content, { title: "Lesson Summary", text: lesson.summary });
-    else if (type === "richText") Object.assign(content, { title: "Lesson Notes", text: lesson.notes });
-    else if (type === "video") Object.assign(content, { title: "Video Lecture", url: `https://www.youtube.com/watch?v=${lesson.video}`, text: "Watch the lecture, then try the practice problems." });
-    else if (type === "file") Object.assign(content, { title: "Practice Problems (PDF)", url: keys.file, text: "Printable practice problems." });
-    else if (type === "audio") Object.assign(content, { title: "Audio check", url: keys.audio, text: "Short sample audio clip." });
-    else if (type === "image") Object.assign(content, { title: "Diagram", url: keys.image, text: "Illustration for this lesson." });
-    else if (type === "link") Object.assign(content, { title: lesson.link[1], url: lesson.link[0], text: "Further reading." });
+    if (type === "summary") Object.assign(content, { title: t.summary, text: lesson.summary });
+    else if (type === "richText") Object.assign(content, { title: t.richText, text: lesson.notes });
+    else if (type === "video") Object.assign(content, { title: t.video, url: `https://www.youtube.com/watch?v=${lesson.video}`, text: t.videoText });
+    else if (type === "file") Object.assign(content, { title: t.file, url: keys.file, text: t.fileText });
+    else if (type === "audio") Object.assign(content, { title: t.audio, url: keys.audio, text: t.audioText });
+    else if (type === "image") Object.assign(content, { title: t.image, url: keys.image, text: t.imageText });
+    else if (type === "link") Object.assign(content, { title: lesson.link[1], url: lesson.link[0], text: t.linkText });
     sections[`section_${i + 1}`] = { title: content.title, content };
   });
   return sections;
 }
 
-async function uploadLessonAssets(courseSlug, order, lesson) {
-  const base = `lessons/seed/${courseSlug}-l${order}`;
+async function uploadLessonAssets(base, lesson) {
   const keys = {};
   if (lesson.types.includes("file")) {
-    keys.file = await putAsset(`${base}-practice.pdf`, makePdf(lesson.name, ["Practice problems", "", ...lesson.problems.map((p, i) => `${i + 1}. ${p}`)]));
+    const lines = ["Practice problems", "", ...lesson.problems.map((p, i) => `${i + 1}. ${p}`)];
+    // makePdf turns non-ASCII into "?": an Arabic PDF would be unreadable.
+    if (/[^\x20-\x7e]/.test(lesson.name + lines.join(""))) throw new Error(`Lesson "${lesson.name}": PDF text must be ASCII`);
+    keys.file = await putAsset(`${base}-practice.pdf`, makePdf(lesson.name, lines));
   }
-  if (lesson.types.includes("image")) keys.image = await putAsset(`${base}-diagram.svg`, makeSvg(lesson.image));
+  if (lesson.types.includes("image")) keys.image = await putAsset(`${base}-diagram.svg`, makeSvg(lesson.image || lesson.name));
   if (lesson.types.includes("audio")) keys.audio = await putAsset(`${base}-audio.wav`, makeWav());
   return keys;
 }
@@ -105,89 +110,136 @@ function windowFor(timing, now) {
   return { openAt: null, closeAt: null };
 }
 
-/** Inserts one submitted attempt. Same total rule as assessment.js recomputeTotal. */
-async function seedAttempt(tx, kind, assessment, pivotRows, bankRows, studentId, entries, submittedAt) {
+/** When a seeded student submitted, inside the assessment's window. */
+function submittedAtFor(timing, now) {
+  if (timing === "closed") return new Date(now - (3.5 + rand() * 6) * DAY);
+  if (timing === "open") return new Date(now - rand() * 0.9 * DAY);
+  return new Date(now - rand() * 6 * DAY);
+}
+
+const SUBMIT_CHANCE = { closed: 0.85, open: 0.5, noDeadline: 0.35 };
+
+/** One answer of a seeded student. Auto-graded types follow assessment.js finalizeAttempt. */
+function answerFor(q, max, ability, timing, lang) {
+  const right = rand() < ability;
+  if (q.type === "mcq" || q.type === "trueFalse") {
+    return { answer: right ? q.correctAnswer : pick(q.choices.filter((c) => c !== q.correctAnswer)), grade: right ? max : 0, feedback: null };
+  }
+  if (q.type === "complete" && right) return { answer: q.correctAnswer, grade: max, feedback: null };
+  const answer = q.type === "complete" ? q.wrong : q.sample;
+  // Closed assessments are fully graded; on open ones about half the manual answers wait for the teacher.
+  if (timing !== "closed" && rand() < 0.5) return { answer, grade: null, feedback: null };
+  if (q.type === "complete") return { answer, grade: 0, feedback: FEEDBACK[lang][0] };
+  const frac = Math.max(0.25, Math.round(clamp01(ability + (rand() - 0.5) * 0.3) * 4) / 4);
+  return { answer, grade: round2(max * frac), feedback: FEEDBACK[lang][frac * 4 - 1] };
+}
+
+/** Inserts one submitted attempt with its answers. Total is null while any answer is ungraded (recomputeTotal rule). */
+async function seedAttempt(tx, kind, assessment, pivots, bankById, student, timing, lang, now) {
   const isQuiz = kind === "quiz";
+  const submittedAt = submittedAtFor(timing, now);
   const [attempt] = await tx
     .insert(isQuiz ? quizStudents : homeworkStudents)
     .values({
       [isQuiz ? "quizId" : "homeworkId"]: assessment.id,
-      studentId,
-      startedAt: new Date(submittedAt.getTime() - 15 * 60 * 1000),
+      studentId: student.id,
+      startedAt: new Date(submittedAt.getTime() - (10 + rand() * 20) * 60 * 1000),
       submittedAt,
     })
     .returning();
 
   let total = 0;
   let ungraded = false;
-  const rows = pivotRows.map((p, i) => {
-    const q = bankRows.get(p.questionId);
-    const e = entries[i];
-    const max = Number(p.maxPoints);
-    let answer;
-    let grade;
-    let feedback = null;
-    if (q.type === "mcq" || q.type === "trueFalse") {
-      answer = e ? q.correctAnswer : q.choices.find((c) => c !== q.correctAnswer);
-      grade = e ? max : 0;
-    } else {
-      answer = q.type === "complete" ? q.correctAnswer : q.sample;
-      if (e.g === null) grade = null;
-      else {
-        grade = Math.round(max * e.g * 100) / 100;
-        feedback = e.f || null;
-      }
-    }
-    if (grade === null) ungraded = true;
-    else total += grade;
+  const rows = pivots.map((p) => {
+    const a = answerFor(bankById.get(p.questionId), Number(p.maxPoints), student.ability, timing, lang);
+    if (a.grade === null) ungraded = true;
+    else total += a.grade;
     return {
       [isQuiz ? "quizStudentId" : "homeworkStudentId"]: attempt.id,
       [isQuiz ? "quizId" : "homeworkId"]: assessment.id,
-      studentId,
+      studentId: student.id,
       questionId: p.questionId,
-      answer,
-      grade: grade === null ? null : String(grade),
-      feedback,
+      answer: a.answer,
+      grade: a.grade === null ? null : String(a.grade),
+      feedback: a.feedback,
     };
   });
   await tx.insert(isQuiz ? quizAnswers : homeworkAnswers).values(rows);
   await tx
     .update(isQuiz ? quizStudents : homeworkStudents)
-    .set({ totalGrade: ungraded ? null : String(Math.round(total * 100) / 100) })
-    .where(eq((isQuiz ? quizStudents : homeworkStudents).id, attempt.id));
+    .set({ totalGrade: ungraded ? null : String(round2(total)) })
+    .where(sql`${(isQuiz ? quizStudents : homeworkStudents).id} = ${attempt.id}`);
+  return 1;
 }
 
-async function seedContent(teacher, people) {
-  const byEmail = Object.fromEntries(Object.values(people).map((u) => [u.email, u]));
-  const students = Object.values(people);
+/** Empties every table in the public schema (drizzle's own __ tables excepted). */
+async function wipeAll(tx) {
+  const { rows } = await tx.execute(sql`select tablename from pg_tables where schemaname = 'public'`);
+  const names = rows.map((r) => r.tablename).filter((n) => !n.startsWith("__"));
+  if (names.length) await tx.execute(sql.raw(`TRUNCATE ${names.map((n) => `"${n}"`).join(", ")} RESTART IDENTITY CASCADE`));
+  return names.length;
+}
 
-  // Upload assets first, so an unreachable MinIO fails before anything is wiped.
-  try {
-    await ensureBucketExists(env.MINIO_BUCKET);
-  } catch (err) {
-    throw new Error(
-      `MinIO is not reachable at ${env.MINIO_ENDPOINT}. Start it with docker compose up -d minio, then re-run the seed. (${err.message})`
-    );
-  }
-  const assetKeys = COURSES.map(() => []);
-  for (const [ci, c] of COURSES.entries()) {
-    for (const [li, lesson] of c.lessons.entries()) {
-      assetKeys[ci][li] = await uploadLessonAssets(slugOf(c.level), li + 1, lesson);
+/** Random unique Egyptian mobile numbers for students without a fixed one. */
+function assignPhones(students, taken) {
+  const used = new Set(taken);
+  for (const s of students) {
+    while (!s.phone) {
+      const phone = pick(["010", "011", "012", "015"]) + String(Math.floor(rand() * 1e8)).padStart(8, "0");
+      if (!used.has(phone)) s.phone = phone;
     }
+    used.add(s.phone);
+  }
+}
+
+async function seedCenter(tx, passwordHash, assetKeys, now) {
+  const tables = await wipeAll(tx);
+  await tx.insert(appSettings).values({ id: 1, studentsMaxNumber: 500 });
+  await tx.insert(levels).values(LEVELS);
+
+  const insertUser = async (u, role, level = null) => {
+    const [row] = await tx
+      .insert(users)
+      .values({ name: u.name, email: u.email || null, phone: normalizePhone(u.phone), passwordHash, role, level })
+      .returning();
+    return row;
+  };
+
+  await insertUser(CENTER, "center");
+  const teacherRows = {};
+  for (const t of TEACHERS) teacherRows[t.key] = await insertUser(t, "teacher");
+  for (const a of ASSISTANTS) {
+    const row = await insertUser(a, "assistant");
+    await tx.insert(teacherAssistants).values(a.teachers.map((k) => ({ teacherId: teacherRows[k].id, assistantId: row.id })));
   }
 
-  const now = Date.now();
-  const summary = await db.transaction(async (tx) => {
-    await wipeContent(tx);
-    const out = [];
-    const courseRows = [];
+  // Which teachers teach each level, then each student's subjects.
+  const offered = {};
+  for (const t of TEACHERS) for (const c of t.courses) (offered[c.level] ||= []).push(t.key);
 
-    for (const [ci, c] of COURSES.entries()) {
+  const students = STUDENTS.map((s) => ({ ...s }));
+  assignPhones(students, [CENTER, ...TEACHERS, ...ASSISTANTS].map((u) => u.phone));
+  for (const s of students) {
+    s.ability = 0.45 + rand() * 0.5;
+    if (s.unlinked) s.subjects = [];
+    else if (!s.subjects) {
+      const options = [...offered[s.level]].sort(() => rand() - 0.5);
+      s.subjects = options.slice(0, 2 + Math.floor(rand() * (options.length - 1)));
+    }
+    Object.assign(s, await insertUser(s, "student", s.level), { ability: s.ability, subjects: s.subjects });
+  }
+  const links = students.flatMap((s) => s.subjects.map((k) => ({ teacherId: teacherRows[k].id, studentId: s.id })));
+  await tx.insert(teacherStudents).values(links);
+
+  const summary = [];
+  let attempts = 0;
+  for (const t of TEACHERS) {
+    const teacher = teacherRows[t.key];
+    for (const [ci, c] of t.courses.entries()) {
       const [course] = await tx
         .insert(courses)
         .values({ name: c.name, level: c.level, description: c.description, teacherId: teacher.id })
         .returning();
-      courseRows.push(course);
 
       const lessonRows = [];
       for (const [li, lesson] of c.lessons.entries()) {
@@ -198,226 +250,106 @@ async function seedContent(teacher, people) {
             order: li + 1,
             name: lesson.name,
             isVisible: !lesson.hidden,
-            sections: buildSections(lesson, assetKeys[ci][li]),
+            sections: buildSections(lesson, assetKeys[t.key][ci][li], t.lang),
             miniQuiz: lesson.mini,
           })
           .returning();
         lessonRows.push(row);
       }
 
-      // Enroll every student whose level matches the course level.
-      const enrolled = students.filter((s) => s.level === c.level);
+      const enrolled = students.filter((s) => s.level === c.level && s.subjects.includes(t.key));
       const visibleIds = lessonRows.filter((l) => l.isVisible).map((l) => l.id);
-      for (const s of enrolled) {
-        const n = ATTEMPTS[s.email]?.course === ci ? ATTEMPTS[s.email].lessonsCompleted : 0;
-        await tx.insert(courseStudents).values({ courseId: course.id, studentId: s.id, completedLessons: visibleIds.slice(0, n) });
+      if (enrolled.length) {
+        await tx.insert(courseStudents).values(
+          enrolled.map((s) => ({
+            courseId: course.id,
+            studentId: s.id,
+            completedLessons: visibleIds.slice(0, Math.round(visibleIds.length * clamp01(s.ability + (rand() - 0.5) * 0.5))),
+          }))
+        );
       }
 
-      const bankRows = new Map();
-      const bankList = [];
-      for (const q of c.bank) {
-        const [row] = await tx
-          .insert(questions)
-          .values({ teacherId: teacher.id, type: q.type, name: q.name, choices: q.choices, correctAnswer: q.correctAnswer })
-          .returning();
-        bankRows.set(row.id, { ...row, sample: q.sample });
-        bankList.push(row);
-      }
+      const bankRows = await tx
+        .insert(questions)
+        .values(c.bank.map((q) => ({ teacherId: teacher.id, type: q.type, name: q.name, choices: q.choices, correctAnswer: q.correctAnswer })))
+        .returning();
+      // Keep the seed-only fields (wrong / sample) next to each stored question.
+      const bankById = new Map(bankRows.map((row, i) => [row.id, { ...row, ...c.bank[i] }]));
 
-      const quizRows = [];
+      const assessments = [];
       for (const [qi, qz] of QUIZZES.entries()) {
         const [quiz] = await tx
           .insert(quizzes)
           .values({
             courseId: course.id,
-            name: qz.name,
+            name: qz[t.lang],
             ...windowFor(qz.timing, now),
             duration: qz.duration,
-            password: ci === 0 && qi === 2 ? "quiz123" : null,
+            password: t.key === "math" && ci === 0 && qi === 2 ? "quiz123" : null,
             showGrades: qz.showGrades,
           })
           .returning();
         const pivots = await tx
           .insert(quizQuestions)
-          .values(qz.questions.map(([bi, pts], o) => ({ quizId: quiz.id, questionId: bankList[bi].id, order: o + 1, maxPoints: String(pts) })))
+          .values(qz.questions.map(([bi, pts], o) => ({ quizId: quiz.id, questionId: bankRows[bi].id, order: o + 1, maxPoints: String(pts) })))
           .returning();
-        quizRows.push({ quiz, pivots: pivots.sort((a, b) => a.order - b.order) });
+        assessments.push({ kind: "quiz", row: quiz, timing: qz.timing, pivots: pivots.sort((a, b) => a.order - b.order) });
       }
-
-      const hwRows = [];
       for (const hw of HOMEWORKS) {
         const [row] = await tx
           .insert(homeworks)
-          .values({
-            courseId: course.id,
-            name: hw.name,
-            closeAt: windowFor(hw.timing, now).closeAt,
-            allowLateSubmission: !!hw.allowLate,
-          })
+          .values({ courseId: course.id, name: hw[t.lang], closeAt: windowFor(hw.timing, now).closeAt, allowLateSubmission: !!hw.allowLate })
           .returning();
         const pivots = await tx
           .insert(homeworkQuestions)
-          .values(hw.questions.map(([bi, pts], o) => ({ homeworkId: row.id, questionId: bankList[bi].id, order: o + 1, maxPoints: String(pts) })))
+          .values(hw.questions.map(([bi, pts], o) => ({ homeworkId: row.id, questionId: bankRows[bi].id, order: o + 1, maxPoints: String(pts) })))
           .returning();
-        hwRows.push({ hw: row, pivots: pivots.sort((a, b) => a.order - b.order) });
+        assessments.push({ kind: "homework", row, timing: hw.timing, pivots: pivots.sort((a, b) => a.order - b.order) });
       }
 
-      // Seeded attempts (omar, youssef only).
-      for (const [email, spec] of Object.entries(ATTEMPTS)) {
-        if (spec.course !== ci) continue;
-        const sid = byEmail[email].id;
-        for (const [i, entries] of Object.entries(spec.quizzes)) {
-          const { quiz, pivots } = quizRows[i];
-          await seedAttempt(tx, "quiz", quiz, pivots, bankRows, sid, entries, new Date(now - (QUIZZES[i].timing === "closed" ? 4 : 1) * DAY));
-        }
-        for (const [i, entries] of Object.entries(spec.homeworks)) {
-          const { hw, pivots } = hwRows[i];
-          await seedAttempt(tx, "homework", hw, pivots, bankRows, sid, entries, new Date(now - (HOMEWORKS[i].timing === "closed" ? 4 : 1) * DAY));
+      for (const s of enrolled) {
+        for (const a of assessments) {
+          if (a.timing === "upcoming") continue;
+          // Students with fixed subjects (the test fixtures) always submit closed work, so teacher A has submissions.
+          const forced = STUDENTS.some((f) => f.subjects && f.phone === s.phone) && a.timing === "closed";
+          if (!forced && rand() >= SUBMIT_CHANCE[a.timing]) continue;
+          attempts += await seedAttempt(tx, a.kind, a.row, a.pivots, bankById, s, a.timing, t.lang, now);
         }
       }
 
-      out.push({ course: course.name, level: c.level, lessons: lessonRows.length, quizzes: quizRows.length, homeworks: hwRows.length, students: enrolled.map((s) => s.email) });
+      summary.push({ teacher: t.name, course: c.name, level: c.level, lessons: lessonRows.length, students: enrolled.length });
     }
-    return out;
-  });
-
-  logger.info({ teacher: teacher.email, courses: summary }, "Seed completed successfully");
-}
-
-async function upsertLevel({ nameEn, nameAr, order }) {
-  const [existing] = await db.select().from(levels).where(eq(levels.nameEn, nameEn)).limit(1);
-  if (existing) return existing;
-
-  const [created] = await db.insert(levels).values({ nameEn, nameAr, order }).returning();
-  return created;
+  }
+  return { tables, students: students.length, attempts, courses: summary };
 }
 
 async function seed() {
-  if (env.NODE_ENV === "production") throw new Error("Refusing to seed: the seed wipes content and cannot run in production.");
+  if (env.NODE_ENV === "production") throw new Error("Refusing to seed: the seed wipes the whole database and cannot run in production.");
   logger.info("Running database seed...");
 
-  await db.insert(appSettings).values({ id: 1, studentsMaxNumber: 500 }).onConflictDoNothing(); // default cap; edit in the DB, reseeding keeps the existing value
-  await upsertLevel({ nameEn: "1st Prep", nameAr: "أولى إعدادي", order: 1 });
-  await upsertLevel({ nameEn: "2nd Prep", nameAr: "تانية إعدادي", order: 2 });
-  await upsertLevel({ nameEn: "3rd Prep", nameAr: "تالتة إعدادي", order: 3 });
-  await upsertLevel({ nameEn: "1st Secondary", nameAr: "أولى ثانوي", order: 4 });
-  await upsertLevel({ nameEn: "2nd Secondary", nameAr: "تانية ثانوي", order: 5 });
-  await upsertLevel({ nameEn: "3rd Secondary", nameAr: "تالتة ثانوي", order: 6 });
+  // Upload assets first, so an unreachable MinIO fails before anything is wiped.
+  try {
+    await ensureBucketExists(env.MINIO_BUCKET);
+  } catch (err) {
+    throw new Error(
+      `MinIO is not reachable at ${env.MINIO_ENDPOINT}. Start it with docker compose up -d minio, then re-run the seed. (${err.message})`
+    );
+  }
+  const assetKeys = {};
+  for (const t of TEACHERS) {
+    assetKeys[t.key] = [];
+    for (const [ci, c] of t.courses.entries()) {
+      assetKeys[t.key][ci] = [];
+      for (const [li, lesson] of c.lessons.entries()) {
+        assetKeys[t.key][ci][li] = await uploadLessonAssets(`lessons/seed/${t.key}-${slugOf(c.level)}-l${li + 1}`, lesson);
+      }
+    }
+  }
 
-  await upsertUser({
-    name: "LearnFlow Center",
-    email: "center@learnflow.edu",
-    password: "password123",
-    phone: "01000000000",
-    role: "center",
-    level: null,
-  });
-
-  const teacher = await upsertUser({
-    name: "Prof. Adham Remeh",
-    email: "teacher@learnflow.edu",
-    password: "password123",
-    phone: "01001234567",
-    role: "teacher",
-    level: null,
-  });
-
-  const omar = await upsertUser({
-    name: "Omar Khaled",
-    email: "omar@student.edu",
-    password: "password123",
-    phone: "01112345678",
-    role: "student",
-    level: "3rd Secondary",
-  });
-
-  const sara = await upsertUser({
-    name: "Sara Ahmed",
-    email: "sara@student.edu",
-    password: "password123",
-    phone: "01223456789",
-    role: "student",
-    level: "3rd Secondary",
-  });
-
-  const youssef = await upsertUser({
-    name: "Youssef Tarek",
-    email: "youssef@student.edu",
-    password: "password123",
-    phone: "01011223344",
-    role: "student",
-    level: "1st Secondary",
-  });
-
-  const mariam = await upsertUser({
-    name: "Mariam Adel",
-    email: "mariam@student.edu",
-    password: "password123",
-    phone: "01122334455",
-    role: "student",
-    level: "1st Secondary",
-  });
-
-  const karim = await upsertUser({
-    name: "Karim Hassan",
-    email: "karim@student.edu",
-    password: "password123",
-    phone: "01233445566",
-    role: "student",
-    level: "2nd Secondary",
-  });
-
-  const nour = await upsertUser({
-    name: "Nour Mohamed",
-    email: "nour@student.edu",
-    password: "password123",
-    phone: "01544556677",
-    role: "student",
-    level: "2nd Secondary",
-  });
-
-  const ali = await upsertUser({
-    name: "Ali Mahmoud",
-    email: "ali@student.edu",
-    password: "password123",
-    phone: "01099887766",
-    role: "student",
-    level: "3rd Secondary",
-  });
-
-  // Second teacher (no content) and one assistant working for both teachers.
-  const teacherB = await upsertUser({
-    name: "Ms. Hana Fathy",
-    email: "hana@learnflow.edu",
-    password: "password123",
-    phone: "01009876543",
-    role: "teacher",
-    level: null,
-  });
-  const assistant = await upsertUser({
-    name: "Mostafa Assistant",
-    email: "assistant@learnflow.edu",
-    password: "password123",
-    phone: "01005556666",
-    role: "assistant",
-    level: null,
-  });
-  await db
-    .insert(teacherAssistants)
-    .values([teacher, teacherB].map((t) => ({ teacherId: t.id, assistantId: assistant.id })))
-    .onConflictDoNothing();
-
-  const people = { omar, sara, youssef, mariam, karim, nour, ali };
-  // Every student belongs to the main teacher; Sara also studies with the second teacher.
-  await db
-    .insert(teacherStudents)
-    .values([
-      ...Object.values(people).map((s) => ({ teacherId: teacher.id, studentId: s.id })),
-      { teacherId: teacherB.id, studentId: sara.id },
-    ])
-    .onConflictDoNothing();
-
-  await seedContent(teacher, people);
+  const passwordHash = await bcrypt.hash(PASSWORD, 10);
+  const now = Date.now();
+  const result = await db.transaction((tx) => seedCenter(tx, passwordHash, assetKeys, now));
+  logger.info(result, "Seed completed successfully");
 }
 
 seed()

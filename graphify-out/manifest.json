@@ -228,9 +228,9 @@
     "semantic_hash": "f598ff7c9c8d2e62d669b0b43fc70ead"
   },
   "backend/src/scripts/seed.js": {
-    "mtime": 1797473554.8769393,
-    "seen": 1797473678.780539,
-    "ast_hash": "2e6e0385b50d9ff81220d44a9add9bd7",
+    "mtime": 1797511459.1204722,
+    "seen": 1797511662.81833,
+    "ast_hash": "46bbb3cb477cbcf875d79747d9eba239",
     "semantic_hash": ""
   },
   "backend/src/server.js": {
@@ -630,9 +630,9 @@
     "semantic_hash": ""
   },
   "teachers-saas-dashboard/src/feature/admin/admin_home/components/AdminStudentsTab.tsx": {
-    "mtime": 1797473598.7569535,
-    "seen": 1797473678.780539,
-    "ast_hash": "22cf631650768bf86aa42aa0be35b5d9",
+    "mtime": 1797510542.5333576,
+    "seen": 1797510552.0916743,
+    "ast_hash": "370cd397d3a439315d8e2088230e682c",
     "semantic_hash": ""
   },
   "teachers-saas-dashboard/src/feature/admin/admin_home/components/AdminTabBar.tsx": {
@@ -852,9 +852,9 @@
     "semantic_hash": ""
   },
   "teachers-saas/src/feature/home/components/aboutTeacherCard.tsx": {
-    "mtime": 1797247694.758299,
-    "seen": 1797247734.456786,
-    "ast_hash": "bd029426c8eda73eebb88a3da428e78e",
+    "mtime": 1797511917.2801013,
+    "seen": 1797512492.6167543,
+    "ast_hash": "422e1344e0cf0722a024a7f3f7a9b726",
     "semantic_hash": ""
   },
   "teachers-saas/src/feature/home/components/statisticsCard.tsx": {
@@ -870,9 +870,9 @@
     "semantic_hash": ""
   },
   "teachers-saas/src/feature/home/page/HomePage.tsx": {
-    "mtime": 1797243884.8032742,
-    "seen": 1797243931.0406158,
-    "ast_hash": "fb71298d137d156b6e2acf2ecd6e24e6",
+    "mtime": 1797511938.8185616,
+    "seen": 1797512492.6167543,
+    "ast_hash": "280e9caa803e75e38f0fa4c783577a46",
     "semantic_hash": ""
   },
   "teachers-saas/src/feature/home/services/showLogin.ts": {
@@ -966,15 +966,15 @@
     "semantic_hash": ""
   },
   "teachers-saas/src/i18n/dictionaries/ar.json": {
-    "mtime": 1797340107.5913582,
-    "seen": 1797340324.1351955,
-    "ast_hash": "ec52913a3dcf6fc498f91619e96e4a63",
+    "mtime": 1797511911.250676,
+    "seen": 1797512492.6167543,
+    "ast_hash": "76168668b7ce39006c0f620dac04f347",
     "semantic_hash": ""
   },
   "teachers-saas/src/i18n/dictionaries/en.json": {
-    "mtime": 1797340107.5913582,
-    "seen": 1797340324.1351955,
-    "ast_hash": "8cfded3b8e31a93dda429820d1f34337",
+    "mtime": 1797511911.247383,
+    "seen": 1797512492.6167543,
+    "ast_hash": "788867b28f00af1a27eb573a179a077c",
     "semantic_hash": ""
   },
   "teachers-saas/src/i18n/routing.ts": {
@@ -1020,9 +1020,9 @@
     "semantic_hash": ""
   },
   "test_endpoints/04-lessons-files.test.js": {
-    "mtime": 1797472051.4227004,
-    "seen": 1797472188.9589372,
-    "ast_hash": "5a0de7239284b0216cc1f9628788b818",
+    "mtime": 1797512433.269084,
+    "seen": 1797512492.6167543,
+    "ast_hash": "2d325cb9f1e6b1b9ab42fabd7e682a6d",
     "semantic_hash": ""
   },
   "test_endpoints/helpers/testClient.js": {
@@ -1380,15 +1380,9 @@
     "semantic_hash": ""
   },
   "backend/src/scripts/seedAssets.js": {
-    "mtime": 1797097060.45493,
-    "seen": 1797097461.818929,
-    "ast_hash": "b4603a27ecd19ef678f738f0738947d1",
-    "semantic_hash": ""
-  },
-  "backend/src/scripts/seedContent.js": {
-    "mtime": 1797097182.6644895,
-    "seen": 1797097461.818929,
-    "ast_hash": "a5820026bab8c87ed86bcc8b8c2a34e9",
+    "mtime": 1797511174.407188,
+    "seen": 1797511662.81833,
+    "ast_hash": "7805af7291a1c9a5631765da836d55d3",
     "semantic_hash": ""
   },
   "backend/src/scripts/wipeContent.js": {
@@ -1416,9 +1410,9 @@
     "semantic_hash": ""
   },
   "test_endpoints/07-student-statistics.test.js": {
-    "mtime": 1797472051.423711,
-    "seen": 1797472188.9589372,
-    "ast_hash": "3aeacebc7d58a98aa32e9cf42e33d4ca",
+    "mtime": 1797512433.2067516,
+    "seen": 1797512492.6167543,
+    "ast_hash": "e0ed543a667a1521a308d6d034309961",
     "semantic_hash": ""
   },
   "teachers-saas/src/core/components/EmptyState.tsx": {
@@ -1782,9 +1776,9 @@
     "semantic_hash": ""
   },
   "docs/business/marketing-kit.html": {
-    "mtime": 1797293651.8576312,
-    "seen": 1797335654.7624235,
-    "ast_hash": "2a668605800c58772b67ac39a6c51b82",
+    "mtime": 1797475850.5414572,
+    "seen": 1797510552.0916743,
+    "ast_hash": "8b6579f92883ab07eb8a88b0fc43687c",
     "semantic_hash": ""
   },
   "docs/business/ostaz-study.html": {
@@ -1800,9 +1794,9 @@
     "semantic_hash": ""
   },
   "docs/business/Marketing-Kit.pdf": {
-    "mtime": 1797293657.3587534,
-    "seen": 1797335654.7624235,
-    "ast_hash": "338b952e0e25775de9584ed2b3eefbfd",
+    "mtime": 1797475856.2991307,
+    "seen": 1797510552.0916743,
+    "ast_hash": "b6446f8a1ad026bbb0677464c65b4f15",
     "semantic_hash": ""
   },
   "docs/business/Ostaz-SWOT-Feasibility.pdf": {
@@ -1878,33 +1872,9 @@
     "semantic_hash": ""
   },
   "docs/test-data.md": {
-    "mtime": 1797472362.1811461,
-    "seen": 1797472379.0808506,
-    "ast_hash": "fd29cbac52f24aa539bf4625324bdf92",
-    "semantic_hash": ""
-  },
-  "walkthrough/cleanup.js": {
-    "mtime": 1797357775.9551666,
-    "seen": 1797470495.4919863,
-    "ast_hash": "c72718cb527b600e81826cd295d7d69c",
-    "semantic_hash": ""
-  },
-  "walkthrough/promo.js": {
-    "mtime": 1797357775.9366117,
-    "seen": 1797470495.4919863,
-    "ast_hash": "8995e5add8029837ec5958170386d20c",
-    "semantic_hash": ""
-  },
-  "walkthrough/learnflow-promo.webm": {
-    "mtime": 1797357775.404513,
-    "seen": 1797470495.4919863,
-    "ast_hash": "52f189026a4bfe950aa49fceaa561434",
-    "semantic_hash": ""
-  },
-  "walkthrough/learnflow-walkthrough.webm": {
-    "mtime": 1797356461.2905357,
-    "seen": 1797470495.4919863,
-    "ast_hash": "d0d95b8c51020f5439efd967f4594d4a",
+    "mtime": 1797512488.1410537,
+    "seen": 1797512492.6167543,
+    "ast_hash": "c58e7433b45686bfbcef81f4313dddf1",
     "semantic_hash": ""
   },
   "teachers-saas-dashboard/src/core/hooks/useCurrentUser.ts": {
@@ -1935,6 +1905,66 @@
     "mtime": 1797473617.4194517,
     "seen": 1797473678.7815418,
     "ast_hash": "20cf1a8b7c222c780176c07c6a45efcf",
+    "semantic_hash": ""
+  },
+  "backend/src/scripts/seedData/arabic.js": {
+    "mtime": 1797511785.8291564,
+    "seen": 1797511804.4420567,
+    "ast_hash": "8f0bff6592af212f6279b3f8d1285129",
+    "semantic_hash": ""
+  },
+  "backend/src/scripts/seedData/biology.js": {
+    "mtime": 1797511327.3888564,
+    "seen": 1797511662.81833,
+    "ast_hash": "34af6c4ff9f744739e91f4b8c82db9d2",
+    "semantic_hash": ""
+  },
+  "backend/src/scripts/seedData/chemistry.js": {
+    "mtime": 1797511503.7978132,
+    "seen": 1797511662.81833,
+    "ast_hash": "71c3118bb0ec2dead0fd6a5b7398a74f",
+    "semantic_hash": ""
+  },
+  "backend/src/scripts/seedData/english.js": {
+    "mtime": 1797511785.759212,
+    "seen": 1797511804.4420567,
+    "ast_hash": "4d02a2b54303cba75c0a5b735c0d9b23",
+    "semantic_hash": ""
+  },
+  "backend/src/scripts/seedData/helpers.js": {
+    "mtime": 1797511200.9525554,
+    "seen": 1797511662.81833,
+    "ast_hash": "ff2471bd72d24d9d3f1a6611a408a57d",
+    "semantic_hash": ""
+  },
+  "backend/src/scripts/seedData/index.js": {
+    "mtime": 1797512456.1652963,
+    "seen": 1797512492.6159482,
+    "ast_hash": "2f812e5034b0e5e1d55b301fe2096491",
+    "semantic_hash": ""
+  },
+  "backend/src/scripts/seedData/math.js": {
+    "mtime": 1797511195.1745234,
+    "seen": 1797511662.81833,
+    "ast_hash": "ca873c0e9f5c783a7acc7f59ddd4c8ba",
+    "semantic_hash": ""
+  },
+  "backend/src/scripts/seedData/physics.js": {
+    "mtime": 1797511233.867172,
+    "seen": 1797511662.81833,
+    "ast_hash": "dc359593c75e4299960ef3e99acd66a6",
+    "semantic_hash": ""
+  },
+  "teachers-saas/public/center_logo.svg": {
+    "mtime": 1797512073.873602,
+    "seen": 1797512492.6167543,
+    "ast_hash": "8e2c6913b235efc4e50a98971002f07e",
+    "semantic_hash": ""
+  },
+  "teachers-saas/public/center_logo_mark.svg": {
+    "mtime": 1797511917.2790544,
+    "seen": 1797512492.6167543,
+    "ast_hash": "ee19c302551fd1472787ff4dd80d83b9",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {

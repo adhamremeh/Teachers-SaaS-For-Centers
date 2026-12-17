@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 15 400 395" width="400" height="395">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#064e3b"/>
+    </linearGradient>
+  </defs>
+  <circle cx="200" cy="190" r="170" fill="url(#g)"/>
+  <circle cx="200" cy="190" r="152" fill="none" stroke="#f5c542" stroke-width="4"/>
+  <!-- sun rays -->
+  <g stroke="#f5c542" stroke-width="5" stroke-linecap="round">
+    <line x1="200" y1="62" x2="200" y2="82"/>
+    <line x1="150" y1="74" x2="159" y2="92"/>
+    <line x1="250" y1="74" x2="241" y2="92"/>
+    <line x1="112" y1="106" x2="126" y2="120"/>
+    <line x1="288" y1="106" x2="274" y2="120"/>
+  </g>
+  <circle cx="200" cy="130" r="26" fill="#f5c542"/>
+  <!-- open book -->
+  <path d="M90 175 Q145 160 200 185 Q255 160 310 175 V270 Q255 255 200 280 Q145 255 90 270 Z" fill="#fff"/>
+  <path d="M200 185 V280" stroke="#0f766e" stroke-width="4"/>
+  <g stroke="#0f766e" stroke-width="4" stroke-linecap="round" opacity=".55">
+    <line x1="112" y1="200" x2="180" y2="210"/>
+    <line x1="112" y1="222" x2="180" y2="232"/>
+    <line x1="220" y1="210" x2="288" y2="200"/>
+    <line x1="220" y1="232" x2="288" y2="222"/>
+  </g>
+  <text x="200" y="398" text-anchor="middle" textLength="340" lengthAdjust="spacingAndGlyphs" font-family="Tahoma, 'Segoe UI', Arial, sans-serif" font-size="22" font-weight="700" fill="#14b8a6">AL NOOR LEARNING CENTER</text>
+</svg>

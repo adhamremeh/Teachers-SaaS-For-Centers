@@ -24,9 +24,9 @@ export default function TeacherBioCard() {
             <div className="flex flex-col items-center justify-center gap-4
             sm:w-56 sm:shrink-0 sm:items-start">
                 <img
-                    src="/professor_pic.png"
+                    src="/center_logo_mark.svg"
                     alt={t.home.profileAlt}
-                    className="w-36 rounded-xl border-4 border-primary-bg-alt bg-gray-200 px-1 pt-2"
+                    className="w-36 rounded-xl border-4 border-primary-bg-alt bg-white p-1"
                 />
                 <div className="text-center sm:text-left">
                     <h2 className="text-black font-medium">{t.header.teacherName}</h2>

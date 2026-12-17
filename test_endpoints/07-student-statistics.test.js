@@ -4,7 +4,7 @@ async function runStudentStatisticsTests(runner, ctx) {
   console.log("\n\x1b[36m[Suite 7] Student Statistics (/statistics/me)\x1b[0m");
 
   const { teacherCookie: T, testCourseId } = ctx;
-  const phone = `019${String(ctx.runId).slice(-8)}`;
+  const phone = `016${String(ctx.runId).slice(-8)}`; // own prefix: 019 clashed with suite 2's 0190-0192 phones
   ctx.trackPhones.push(phone);
   const req = (p, o = {}) => runner.request(p, o);
   const q = {};
